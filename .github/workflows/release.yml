@@ -14,6 +14,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@v5
         with:
@@ -34,9 +36,75 @@ jobs:
         run: vpk download github --repoUrl "https://github.com/${{ github.repository }}" --token "${{ secrets.GITHUB_TOKEN }}" -o Releases
         continue-on-error: true
 
+      - name: Build program
+        shell: pwsh
+        run: ./build-release.ps1 -Version $env:VERSION -Step publish
+
+      # Code signing (SignPath Foundation). Runs only once the repository variable SIGNPATH_ORGANIZATION_ID
+      # and the secret SIGNPATH_API_TOKEN are set; until then releases are built unsigned.
+      - name: Upload program files for signing
+        id: upload-app
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-unsigned
+          path: |
+            publish/CTool.exe
+            publish/CTool.dll
+
+      - name: Sign program files
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: c-tool
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.upload-app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed-app
+          parameters: |
+            version: "${{ env.VERSION }}"
+
+      - name: Use signed program files
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: Copy-Item signed-app/* publish/ -Force
+
       - name: Build installer
         shell: pwsh
-        run: ./build-release.ps1 -Version $env:VERSION
+        run: ./build-release.ps1 -Version $env:VERSION -Step pack
+
+      - name: Upload installer for signing
+        id: upload-setup
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: setup-unsigned
+          path: Releases/CTool-Setup.exe
+
+      - name: Sign installer
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: c-tool
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.upload-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed-setup
+          parameters: |
+            version: "${{ env.VERSION }}"
+
+      - name: Use signed installer
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: Copy-Item signed-setup/CTool-Setup.exe Releases/ -Force
 
       - name: Publish GitHub Release
         shell: pwsh

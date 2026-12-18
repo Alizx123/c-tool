@@ -52,6 +52,17 @@
 - `CTool.exe --snapshot <folder> [light|dark] [ar|en] [blue|green|orange|pink]`: بيصوّر كل صفحة في ملف PNG.
 - `CTool.ps1`: النسخة الأولى (سكريبت PowerShell)، لسه شغالة.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+
+- Committers and reviewers: [Alizx123](https://github.com/Alizx123)
+- Approvers: [Alizx123](https://github.com/Alizx123)
+
+Every release is built from this repository by GitHub Actions on GitHub-hosted runners, and each signing request is approved by hand.
+
+**Privacy:** C Tool sends nothing about you or your PC. Its only automatic network call is the update check against GitHub, which you can turn off. See [PRIVACY.md](PRIVACY.md).
+
 ## الرخصة
 
 C Tool برنامج حر تحت رخصة **GNU GPL v3**. تقدر تستخدمه وتعدّل فيه وتوزّعه، بشرط إن أي نسخة معدّلة تتنشر هي كمان بكودها وبنفس الرخصة. التفاصيل في ملف [LICENSE](LICENSE).

@@ -48,10 +48,12 @@ CloseApplications=yes
 ShowLanguageDialog=yes
 VersionInfoVersion={#AppVersion}
 VersionInfoProductName=C Tool
+VersionInfoProductVersion={#AppVersion}
+VersionInfoDescription=C Tool Setup
 
 [Languages]
-Name: "ar"; MessagesFile: "compiler:Languages\Arabic.isl"
-Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "ar"; MessagesFile: "compiler:Languages\Arabic.isl"; InfoBeforeFile: "privacy-ar.txt"
+Name: "en"; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "privacy-en.txt"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

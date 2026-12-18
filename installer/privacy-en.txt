@@ -1,0 +1,14 @@
+﻿Privacy and changes to your PC
+
+Network:
+C Tool never sends information about you, your PC or your files to anyone.
+The only connection it makes on its own: when it opens, it asks GitHub (github.com) whether a newer version exists, and downloads it if you agree. This is an ordinary request, like opening a web page; GitHub sees only your IP address, under GitHub's privacy statement.
+You can turn automatic update checks off in Appearance & options > "Check for updates when C Tool opens".
+
+Changes to your PC:
+C Tool asks for administrator rights so it can clean system files.
+Nothing is deleted or changed until you press a button yourself. Risky steps ask for confirmation and can create a restore point first.
+Weekly cleanup and the low-space alert stay off until you turn them on.
+
+Uninstall:
+Settings > Apps > C Tool > Uninstall. This removes the program and its scheduled tasks.

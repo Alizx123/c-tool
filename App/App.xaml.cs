@@ -83,7 +83,7 @@ public partial class App : Application
         window.Closed += (_, _) => Shutdown();
         window.Show();
 
-        if (Updates.Installed)
+        if (Updates.Installed && Store.Config.CheckUpdates)
         {
             try { if (await Updates.CheckAsync() != null) window.ShowUpdateBadge(); }
             catch (Exception ex) { Store.Log("Update check failed: " + ex.Message); }

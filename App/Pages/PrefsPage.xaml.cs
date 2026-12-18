@@ -18,6 +18,7 @@ public partial class PrefsPage : UserControl, IPage
         InitializeComponent();
         (Theme.Light ? LightBtn : DarkBtn).IsChecked = true;
         (L.En ? EnBtn : ArBtn).IsChecked = true;
+        AutoCheck.IsChecked = Store.Config.CheckUpdates;
         Accents.ItemsSource = Theme.Accents.Select(a => new AccentChoice(a.Key, L.T(a.Ar, a.En),
             new LinearGradientBrush((Color)ColorConverter.ConvertFromString(a.From), (Color)ColorConverter.ConvertFromString(a.To), 45),
             a.Key == Theme.Current.Key)).ToList();
@@ -50,7 +51,9 @@ public partial class PrefsPage : UserControl, IPage
         else
         {
             UpdateBtn.Content = L.T("دوّر على تحديث", "Check for updates");
-            UpdateStatus.Text = L.T("البرنامج بيدوّر على تحديث لوحده كل ما تفتحه.", "C Tool looks for updates by itself every time it opens.");
+            UpdateStatus.Text = Store.Config.CheckUpdates
+                ? L.T("البرنامج بيدوّر على تحديث لوحده كل ما تفتحه.", "C Tool looks for updates by itself every time it opens.")
+                : L.T("البحث التلقائي عن التحديثات مقفول. دوس «دوّر على تحديث» وقت ما تحب.", "Automatic update checks are off. Press Check for updates whenever you like.");
         }
     }
 
@@ -83,6 +86,13 @@ public partial class PrefsPage : UserControl, IPage
             ShowUpdateState();
             UpdateStatus.Text = L.T("ما قدرتش أوصل للتحديثات. اتأكد إن النت شغال وجرّب تاني.", "Couldn't reach the updates. Check your internet connection and try again.");
         }
+    }
+
+    void AutoCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (loading) return;
+        Store.Config.CheckUpdates = AutoCheck.IsChecked == true;
+        Store.SaveConfig();
     }
 
     void Site_Click(object sender, RoutedEventArgs e) => Fs.OpenUri(Updates.Repo);

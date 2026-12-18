@@ -18,6 +18,8 @@ public class AppConfig
     public List<string> Exclusions { get; set; } = new();
     public int AlertPercent { get; set; } = 15;
     public DateTime LastAlert { get; set; }
+    /// <summary>Ask GitHub for a newer version when the app opens. The only automatic network call C Tool makes.</summary>
+    public bool CheckUpdates { get; set; } = true;
 
     public bool IsExcluded(string path) =>
         Exclusions.Any(x => path.Equals(x, StringComparison.OrdinalIgnoreCase)

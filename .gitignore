@@ -7,3 +7,5 @@ Program/
 .vs/
 CTool-log.txt
 portable/
+signed-app/
+signed-setup/

@@ -7,7 +7,7 @@ namespace CTool.Core;
 /// <summary>Installed copies check GitHub Releases for a newer version and update themselves (Velopack).</summary>
 public static class Updates
 {
-    public const string Repo = "https://github.com/OWNER/c-tool";
+    public const string Repo = "https://github.com/Alizx123/c-tool";
 
     static UpdateManager manager;
     static UpdateManager Manager => manager ??= new UpdateManager(new GithubSource(Repo, null, false, null));

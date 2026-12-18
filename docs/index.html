@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C Tool: free up drive C with confidence</title>
+<meta name="description" content="A free, open-source Windows app that frees space on drive C and explains every option before you use it. Arabic and English.">
+<link rel="icon" href="icon.png">
+<style>
+  :root { --bg:#0F1015; --card:#171821; --line:#252734; --text:#F1F2F7; --sub:#9AA0B4; --a1:#5B8CFF; --a2:#8B5CF6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+  header { padding:72px 0 40px; text-align:center; }
+  .logo { width:84px; height:84px; border-radius:22px; box-shadow:0 10px 40px rgba(91,140,255,.35); }
+  h1 { font-size:46px; margin:18px 0 8px; letter-spacing:-.5px; }
+  .tag { color:var(--sub); font-size:19px; max-width:680px; margin:0 auto; }
+  .ar { direction:rtl; font-size:18px; color:var(--sub); margin-top:8px; }
+  .btns { margin:30px 0 8px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:13px 24px; border-radius:10px; font-weight:600; text-decoration:none; color:var(--text); border:1px solid var(--line); background:var(--card); }
+  .btn.primary { border:0; color:#fff; background:linear-gradient(90deg,var(--a2),var(--a1)); }
+  .small { color:var(--sub); font-size:13px; }
+  .shot { width:100%; border-radius:14px; border:1px solid var(--line); box-shadow:0 20px 60px rgba(0,0,0,.45); display:block; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; margin:56px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  .card h3 { margin:0 0 6px; font-size:17px; }
+  .card p { margin:0; color:var(--sub); font-size:14.5px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:56px; }
+  @media (max-width:760px) { .pair { grid-template-columns:1fr; } h1 { font-size:36px; } }
+  footer { border-top:1px solid var(--line); padding:28px 0 48px; color:var(--sub); font-size:14px; text-align:center; }
+  footer a { color:var(--sub); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="logo" src="icon.png" alt="">
+    <h1>C Tool</h1>
+    <p class="tag">Free up space on drive C, and understand every option before you use it: what it is, how it affects you, and whether it can be undone.</p>
+    <p class="ar">نضّف قرص C وانت فاهم كل خطوة: هي إيه، وهتأثر عليك إزاي، وينفع ترجع ولا لأ.</p>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/Alizx123/c-tool/releases/latest/download/CTool-Setup.exe">Download for Windows</a>
+      <a class="btn" href="https://github.com/Alizx123/c-tool">Source on GitHub</a>
+    </div>
+    <p class="small">Windows 10 and 11 (64-bit) · Free and open source (GPL-3.0) · Arabic and English</p>
+  </header>
+
+  <img class="shot" src="screenshots/home-dark.png" alt="C Tool home page">
+
+  <div class="grid">
+    <div class="card"><h3>Explains before it cleans</h3><p>Every item is marked Safe, Careful or Risky, with a plain explanation of what it is and whether it can be undone.</p></div>
+    <div class="card"><h3>See what fills the drive</h3><p>A box map of every folder, the 500 largest files, and what grew since your last scan.</p></div>
+    <div class="card"><h3>Move games off C</h3><p>Moves Steam, EA, Epic and other games to another drive. They keep working from the same place and can come back anytime.</p></div>
+    <div class="card"><h3>Developer caches</h3><p>npm, pip, NuGet, Composer, Gradle and more, old node_modules folders, and compacting WSL and Docker disks.</p></div>
+    <div class="card"><h3>Undo and safety</h3><p>A restore point before risky steps, a list of folders it must never touch, and a history where you can put changes back.</p></div>
+    <div class="card"><h3>Private</h3><p>No account, no tracking. The only network call is an optional update check to GitHub.</p></div>
+  </div>
+
+  <div class="pair">
+    <img class="shot" src="screenshots/clean-dark.png" alt="Clean up page">
+    <img class="shot" src="screenshots/home-light.png" alt="Light theme">
+    <img class="shot" src="screenshots/home-arabic.png" alt="Arabic interface">
+    <img class="shot" src="screenshots/prefs-light.png" alt="Appearance and options">
+  </div>
+</div>
+<footer>
+  <div class="wrap">
+    If Windows shows "Windows protected your PC", press <b>More info</b> then <b>Run anyway</b>: new apps without a paid certificate get this warning.<br><br>
+    <a href="https://github.com/Alizx123/c-tool/blob/main/PRIVACY.md">Privacy</a> ·
+    <a href="https://github.com/Alizx123/c-tool/blob/main/LICENSE">License</a> ·
+    <a href="https://github.com/Alizx123/c-tool/blob/main/CHANGELOG.md">Changelog</a> ·
+    <a href="https://github.com/Alizx123/c-tool/issues">Report a problem</a>
+  </div>
+</footer>
+</body>
+</html>

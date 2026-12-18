@@ -61,6 +61,32 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <TextBlock Text="{ui:T 'أقراص WSL وDocker', 'WSL and Docker disks'}" Style="{StaticResource H2}" Margin="0,18,0,4"/>
+            <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,12"
+                       Text="{ui:T 'لينكس جوه WSL وDocker بيحفظ ملفاته في ملف واحد كبير (vhdx). الملف ده بيكبر لما تنزّل حاجات، بس ما بيصغرش لوحده لما تمسحها. «اضغطه» بيرجّع المساحة الفاضية اللي جواه للويندوز، ومش بيمسح أي حاجة من ملفاتك. هيقفل WSL الأول، فاحفظ شغلك.', 'Linux in WSL and Docker keeps its files in one big disk file (vhdx). It grows when you download things but never shrinks by itself when you delete them. Compact gives the empty space inside back to Windows, without deleting any of your files. It shuts WSL down first, so save your work.'}"/>
+            <TextBlock x:Name="NoDisks" Style="{StaticResource Sub}" Text="{ui:T 'مفيش أقراص WSL أو Docker على قرص C.', 'No WSL or Docker disks on drive C.'}" Visibility="Collapsed"/>
+            <ItemsControl x:Name="Disks">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Style="{StaticResource LtrText}"/>
+                                    <TextBlock Text="{Binding Path}" Style="{StaticResource PathText}" ToolTip="{Binding Path}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{Binding SizeText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0"/>
+                                <Button Grid.Column="2" Content="{ui:T 'اضغطه', 'Compact'}" Click="Compact_Click"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

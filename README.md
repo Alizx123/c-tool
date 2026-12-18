@@ -6,6 +6,15 @@
 
 > **English:** C Tool is a Windows app that frees space on drive C and explains every option before you use it: what it is, how it affects you, and whether it can be undone. Arabic and English UI.
 
+<p align="center"><img src="docs/screenshots/home-dark.png" width="820" alt="C Tool home page"></p>
+
+| | |
+|---|---|
+| <img src="docs/screenshots/clean-dark.png" alt="Clean up page"> | <img src="docs/screenshots/home-light.png" alt="Light theme"> |
+| <img src="docs/screenshots/home-arabic.png" alt="Arabic interface"> | <img src="docs/screenshots/history-dark.png" alt="History page"> |
+
+الموقع: **https://alizx123.github.io/c-tool/**
+
 ## التسطيب
 
 1. نزّل **`CTool-Setup.exe`** من آخر إصدار في صفحة [Releases](../../releases/latest).
@@ -22,17 +31,18 @@
 |---|---|
 | الرئيسية | المساحة الفاضية، وتنضيف سريع للبنود الآمنة، ونصايح لجهازك، ورسمة للمساحة مع الوقت |
 | التنضيف | بنود الويندوز (Temp، والتحديثات، والمتصفحات، والسلة، وWinSxS، وWindows.old)، وقسم للألعاب وكارت الشاشة (كاش الشيدر، وSteam، وEA، وEpic). كل بند معاه «اشرحلي» |
-| خريطة القرص | خريطة بالمربعات لكل فولدر على قد حجمه، وتدخل جوه أي فولدر. وفيها قايمة أكبر 500 ملف، مع فلتر للملفات اللي ما اتلمستش من 6 شهور أو سنة أو سنتين |
+| خريطة القرص | خريطة بالمربعات لكل فولدر على قد حجمه، وتدخل جوه أي فولدر. وفيها قايمة أكبر 500 ملف، مع فلتر للملفات اللي ما اتلمستش من 6 شهور أو سنة أو سنتين، وتاب «إيه اللي كبر» من آخر فحص. وتقدر تفتحها من كليك يمين على أي فولدر في الـ Explorer |
 | الملفات المتكررة | بتقارن محتوى الملفات بالكامل (SHA-256)، وفي كل مجموعة لازم نسخة واحدة على الأقل تفضل |
 | البواقي | ملفات تسطيب قديمة في التنزيلات وسطح المكتب، وفولدرات فاضية. كله بيروح سلة المحذوفات |
 | البرامج | البرامج المتسطبة مترتبة بالحجم، وتشيل أي برنامج بنفس طريقة الويندوز |
 | بيفتح مع الويندوز | تقفل أو تشغّل البرامج اللي بتفتح مع الجهاز، بنفس طريقة Task Manager |
-| أدوات البرمجة | كاش npm وYarn وpnpm وComposer وpip وNuGet وGradle وMaven وGo وCargo وVS Code وDocker، ومعاها باحث عن node_modules |
+| أدوات البرمجة | كاش npm وYarn وpnpm وComposer وpip وNuGet وGradle وMaven وGo وCargo وVS Code وDocker، ومعاها باحث عن node_modules، وضغط ملفات أقراص WSL وDocker |
 | نقل الفولدرات | بتنقل Downloads وDocuments وDesktop وغيرهم لقرص تاني بالطريقة الرسمية |
+| الألعاب | بتلاقي ألعاب Steam وEA وEpic وUbisoft وGOG اللي على قرص C وتنقلها لقرص تاني. بتفضل شغالة من نفس المكان (junction)، وترجع بزرار |
 | إعدادات الويندوز | Hibernation، وReserved storage، وSystem Restore، وCompact OS، والـ Pagefile للعرض بس |
 | التلقائي والأمان | تنضيف أسبوعي تلقائي للبنود الآمنة بس، وتنبيه لما المساحة تقل عن حد تختاره، ونقطة استرجاع قبل أي خطوة فيها خطر |
 | السجل | كام وفّرت، ورسمة، وزرار يرجّع أي إعداد اتغير أو أي فولدر اتنقل |
-| شكل البرنامج | غامق أو فاتح، و4 ألوان، وعربي أو English، وقايمة فولدرات ممنوع البرنامج يلمسها |
+| شكل البرنامج | غامق أو فاتح، و4 ألوان، وعربي أو English، وقايمة فولدرات ممنوع البرنامج يلمسها، وإن البرنامج يفضل جنب الساعة لما تقفله |
 
 ## ضمانات الأمان
 
@@ -47,8 +57,8 @@
 
 - الكود موجود في `App\` (C# وWPF على .NET 10).
 - عشان تعمل ملف التسطيب على جهازك: `dotnet tool install -g vpk` و`winget install JRSoftware.InnoSetup`، وبعدين `.\build-release.ps1 -Version 2.1.0`، والملف `CTool-Setup.exe` هيطلع في `Releases\`. معالج التسطيب متعرّف في `installer\CTool.iss`.
-- **إصدار جديد:** غيّر `<Version>` في `App\CTool.csproj`، وبعدين `git tag v2.2.0` و`git push --tags`. GitHub Actions هيبني البرنامج وينشر الإصدار لوحده، والنسخ المتسطبة هتتحدّث منه.
-- `CTool.exe --selftest <folder>`: بيختبر المسح والبحث في فولدر تجربة.
+- **إصدار جديد:** غيّر `<Version>` في `App\CTool.csproj`، واكتب الجديد في `CHANGELOG.md` (بالإنجليزي والعربي: ده اللي بيظهر للناس بعد التحديث وفي صفحة الإصدار)، وبعدين `git tag v2.2.0` و`git push --tags`. GitHub Actions هيبني البرنامج وينشر الإصدار لوحده، والنسخ المتسطبة هتتحدّث منه.
+- `CTool.exe --selftest <folder>`: بيختبر المسح والبحث ونقل الألعاب في فولدر تجربة. GitHub Actions بيشغّله مع كل push.
 - `CTool.exe --snapshot <folder> [light|dark] [ar|en] [blue|green|orange|pink]`: بيصوّر كل صفحة في ملف PNG.
 - `CTool.ps1`: النسخة الأولى (سكريبت PowerShell)، لسه شغالة.
 

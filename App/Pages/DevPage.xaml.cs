@@ -21,6 +21,9 @@ public partial class DevPage : UserControl, IPage
     public async void OnShown()
     {
         if (caches != null) return;
+        var disks = await Task.Run(VirtualDisks.Find);
+        Disks.ItemsSource = disks;
+        NoDisks.Visibility = disks.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         CacheText.Text = L.T("بندوّر...", "Searching...");
         caches = await Task.Run(() => CleanCatalog.AvailableOnly(CleanCatalog.Dev()));
         Caches.ItemsSource = caches;
@@ -39,6 +42,21 @@ public partial class DevPage : UserControl, IPage
         if (caches == null) return;
         await CleanFlow.RunAsync(caches.Where(c => c.IsChecked).ToList(), "dev");
         CacheText.Text = L.T($"المجموع {Fs.Format(caches.Sum(c => c.Size ?? 0))}", $"Total {Fs.Format(caches.Sum(c => c.Size ?? 0))}");
+    }
+
+    async void Compact_Click(object sender, RoutedEventArgs e)
+    {
+        var d = (VirtualDisk)((Button)sender).DataContext;
+        if (!Dialog.Confirm(L.T($"نضغط {d.Name}؟", $"Compact {d.Name}?"),
+                L.T("هنقفل WSL وكل توزيعات لينكس، وبعدين نضغط الملف. ملفاتك جوه لينكس مش هتتلمس.\nاقفل Docker Desktop الأول لو شغال.", "WSL and every Linux distro will shut down, then the file is compacted. Your files inside Linux are not touched.\nQuit Docker Desktop first if it is running."),
+                Risk.Careful, yesText: L.T("اضغطه", "Compact"))) return;
+        try
+        {
+            long freed = await MainWindow.BusyAsync(L.T("بنضغط ", "Compacting ") + d.Name, p => VirtualDisks.CompactAsync(d, p));
+            MainWindow.ShowToast(freed > 0 ? L.T($"رجع {Fs.Format(freed)} لقرص C", $"{Fs.Format(freed)} given back to drive C") : L.T("الملف كان مضغوط أصلاً", "The file was already compact"));
+            MainWindow.Current.RefreshDriveMeter();
+        }
+        catch (Exception ex) { Dialog.Info(L.T("ما اتضغطش", "Not compacted"), ex.Message, Risk.Careful); }
     }
 
     void Pick_Click(object sender, RoutedEventArgs e)

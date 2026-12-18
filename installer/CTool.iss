@@ -1,4 +1,4 @@
-; C Tool installer: a classic wizard (language, license, folder, shortcuts).
+﻿; C Tool installer: a classic wizard (language, license, folder, shortcuts).
 ; It installs the Velopack portable package, so the app keeps updating itself from GitHub Releases.
 ; Build: ISCC.exe /DAppVersion=2.2.0 /DSourceDir=<unzipped CToolApp-win-Portable.zip> installer\CTool.iss
 
@@ -55,8 +55,27 @@ VersionInfoDescription=C Tool Setup
 Name: "ar"; MessagesFile: "compiler:Languages\Arabic.isl"; InfoBeforeFile: "privacy-ar.txt"
 Name: "en"; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "privacy-en.txt"
 
+[CustomMessages]
+ar.ExplorerMenu=زرار «افتح في خريطة C Tool» لما تدوس كليك يمين على أي فولدر أو قرص
+en.ExplorerMenu=Add "Open in C Tool map" to the right-click menu of folders and drives
+ar.MapVerb=افتح في خريطة C Tool
+en.MapVerb=Open in C Tool map
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "explorermenu"; Description: "{cm:ExplorerMenu}"; GroupDescription: "{cm:AdditionalIcons}"
+
+[Registry]
+; current\CTool.exe keeps its path across updates. %V is the folder or drive that was right-clicked.
+Root: HKA; Subkey: "Software\Classes\Directory\shell\CTool.Map"; ValueType: string; ValueName: ""; ValueData: "{cm:MapVerb}"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Directory\shell\CTool.Map"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\current\CTool.exe"; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Directory\shell\CTool.Map\command"; ValueType: string; ValueName: ""; ValueData: """{app}\current\CTool.exe"" --map ""%V"""; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Directory\Background\shell\CTool.Map"; ValueType: string; ValueName: ""; ValueData: "{cm:MapVerb}"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Directory\Background\shell\CTool.Map"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\current\CTool.exe"; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Directory\Background\shell\CTool.Map\command"; ValueType: string; ValueName: ""; ValueData: """{app}\current\CTool.exe"" --map ""%V"""; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Drive\shell\CTool.Map"; ValueType: string; ValueName: ""; ValueData: "{cm:MapVerb}"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Drive\shell\CTool.Map"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\current\CTool.exe"; Tasks: explorermenu
+Root: HKA; Subkey: "Software\Classes\Drive\shell\CTool.Map\command"; ValueType: string; ValueName: ""; ValueData: """{app}\current\CTool.exe"" --map ""%V"""; Tasks: explorermenu
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

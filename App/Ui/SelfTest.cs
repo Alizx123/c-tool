@@ -83,6 +83,40 @@ public static class SelfTest
         Check("startup exe: quoted", StartupApps.ExeOf("\"C:\\Program Files\\A B\\app.exe\" --min") == @"C:\Program Files\A B\app.exe");
         Check("startup exe: unquoted", StartupApps.ExeOf(@"C:\Tools\run.exe /silent") == @"C:\Tools\run.exe");
 
+        // What grew: only the folder that really grew is listed, not every parent above it.
+        long G = 1L << 30;
+        var before = new Dictionary<string, long> { [@"C:\"] = 100 * G, [@"C:\Users"] = 50 * G, [@"C:\Users\me"] = 40 * G, [@"C:\Users\me\Videos"] = 5 * G, [@"C:\Old"] = G };
+        var after = new Dictionary<string, long> { [@"C:\"] = 103 * G, [@"C:\Users"] = 54 * G, [@"C:\Users\me"] = 44 * G, [@"C:\Users\me\Videos"] = 9 * G };
+        var grew = ScanHistory.Compare(before, after);
+        Check("growth: deepest folder listed", grew.Any(g => g.Path == @"C:\Users\me\Videos" && g.Delta == 4 * G));
+        Check("growth: explained parents left out", !grew.Any(g => g.Path is @"C:\Users" or @"C:\Users\me"));
+        Check("growth: deleted folder shows as shrunk", grew.Any(g => g.Path == @"C:\Old" && g.Delta == -G));
+
+        // What's new: the embedded changelog has notes in both languages, and the first version never shows.
+        var log = Changelog.Embedded();
+        var en = Changelog.Between(log, new Version(2, 2, 0), new Version(2, 4, 0), true);
+        var ar = Changelog.Between(log, new Version(2, 2, 0), new Version(2, 4, 0), false);
+        Check("changelog: 2.3 and 2.4 between 2.2 and 2.4", en.Count == 2 && en[0].Version == new Version(2, 4, 0));
+        Check("changelog: English and Arabic differ", ar.Count == 2 && en[0].Lines.Count > 0 && ar[0].Lines[0] != en[0].Lines[0]);
+        Check("changelog: nothing newer than itself", Changelog.Between(log, new Version(2, 4, 0), new Version(2, 4, 0), true).Count == 0);
+
+        // Game move: copy, junction, delete; then back. A file open in the game blocks the move and changes nothing.
+        var game = Directory.CreateDirectory(Path.Combine(root, "c", "MyGame", "data")).Parent!.FullName;
+        File.WriteAllBytes(Path.Combine(game, "game.exe"), new byte[3000]);
+        File.WriteAllBytes(Path.Combine(game, "data", "level.pak"), new byte[7000]);
+        var shelf = Path.Combine(root, "d", "Games");
+        using (File.Open(Path.Combine(game, "game.exe"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            bool blocked = false;
+            try { await Games.MoveAsync("MyGame", game, shelf, _ => { }, record: false); } catch { blocked = true; }
+            Check("game: open file blocks the move", blocked && !Fs.IsLink(new DirectoryInfo(game)) && !Directory.Exists(Path.Combine(shelf, "MyGame")));
+        }
+        await Games.MoveAsync("MyGame", game, shelf, _ => { }, record: false);
+        Check("game: old place is a junction", Fs.IsLink(new DirectoryInfo(game)) && !Directory.Exists(game + ".ctool-moving"));
+        Check("game: files reachable through it", File.Exists(Path.Combine(game, "data", "level.pak")) && Fs.DirBytes(Path.Combine(shelf, "MyGame")) == 10000);
+        await Games.MoveBackAsync(game, _ => { });
+        Check("game: back as a real folder", !Fs.IsLink(new DirectoryInfo(game)) && Fs.DirBytes(game) == 10000 && !Directory.Exists(Path.Combine(shelf, "MyGame")));
+
         Fs.DeleteTree(root);
         Check("scratch cleaned up", !Directory.Exists(root));
 
@@ -91,7 +125,11 @@ public static class SelfTest
         var installers = Leftovers.FindInstallers(30);
         var emptyDirs = Leftovers.FindEmptyFolders(null, CancellationToken.None);
         var startup = StartupApps.Load();
-        report.Add($"INFO  real PC: {installers.Count} old installers ({Fs.Format(installers.Sum(i => i.Size))}), {emptyDirs.Count} empty folders, {startup.Count} startup entries, {sw.ElapsedMilliseconds} ms");
+        var games = Games.Find();
+        var disks = VirtualDisks.Find();
+        report.Add($"INFO  real PC: {installers.Count} old installers ({Fs.Format(installers.Sum(i => i.Size))}), {emptyDirs.Count} empty folders, {startup.Count} startup entries, {games.Count} games on C, {disks.Count} WSL/Docker disks, {sw.ElapsedMilliseconds} ms");
+        report.AddRange(games.Select(g => $"INFO    game: {g.Launcher} {g.Name} {Fs.Format(g.Size)}"));
+        report.AddRange(disks.Select(d => $"INFO    disk: {d.Name} {d.SizeText}"));
         report.AddRange(emptyDirs.Take(15).Select(e => "INFO    empty: " + e.Path));
         File.WriteAllLines(Path.Combine(dir, "selftest.txt"), report);
     }

@@ -21,6 +21,7 @@
                 <StackPanel Orientation="Horizontal">
                     <RadioButton x:Name="MapTab" Content="{ui:T 'الخريطة', 'Map'}" Style="{StaticResource TabButton}" GroupName="MapTabs" IsChecked="True" Checked="Tab_Changed"/>
                     <RadioButton x:Name="FilesTab" Content="{ui:T 'أكبر الملفات', 'Largest files'}" Style="{StaticResource TabButton}" GroupName="MapTabs" Checked="Tab_Changed"/>
+                    <RadioButton x:Name="GrowthTab" Content="{ui:T 'إيه اللي كبر', 'What grew'}" Style="{StaticResource TabButton}" GroupName="MapTabs" Checked="Tab_Changed"/>
                 </StackPanel>
             </Border>
             <TextBlock DockPanel.Dock="Left" x:Name="ProgressText" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="16,0,0,0" MaxWidth="520" TextTrimming="CharacterEllipsis"/>
@@ -108,6 +109,38 @@
                                                 IsEnabled="{Binding CanDelete}" ToolTip="{Binding ProtectedReason}" ToolTipService.ShowOnDisabled="True"/>
                                     </StackPanel>
                                 </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+
+        <!-- What grew since the last scan -->
+        <Border Grid.Row="4" x:Name="GrowthView" Style="{StaticResource Card}" Padding="4" Margin="0" Visibility="Collapsed">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" x:Name="GrowthHeader" Style="{StaticResource Sub}" Margin="12,8,12,8" TextWrapping="Wrap"/>
+                <DataGrid x:Name="GrowthGrid">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="{ui:T 'الفولدر', 'Folder'}" Width="*" SortMemberPath="Path">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate><TextBlock Text="{Binding Path}" Style="{StaticResource PathText}" Foreground="{StaticResource TextBrush}" FontSize="13" ToolTip="{Binding Path}"/></DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="{ui:T 'الفرق', 'Change'}" Width="110" SortMemberPath="Delta">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock x:Name="d" Text="{Binding DeltaText}" FontWeight="SemiBold" Foreground="{StaticResource SafeBrush}" FlowDirection="LeftToRight" HorizontalAlignment="{DynamicResource LtrAlign}" VerticalAlignment="Center"/>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Grew}" Value="True"><Setter TargetName="d" Property="Foreground" Value="{DynamicResource CarefulBrush}"/></DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="{ui:T 'حجمه دلوقتي', 'Size now'}" Binding="{Binding AfterText}" SortMemberPath="After" Width="110"/>
+                        <DataGridTemplateColumn Header="" Width="90">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate><Button Content="{ui:T 'افتحه', 'Open'}" Style="{StaticResource GhostButton}" Click="OpenGrowth_Click"/></DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>

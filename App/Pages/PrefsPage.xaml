@@ -22,6 +22,8 @@
                     <TextBlock x:Name="UpdateStatus" Style="{StaticResource Sub}" Margin="0,8,0,0" TextWrapping="Wrap"/>
                     <CheckBox x:Name="AutoCheck" Margin="0,12,0,0" Checked="AutoCheck_Changed" Unchecked="AutoCheck_Changed"
                               Content="{ui:T 'دوّر على تحديثات لوحدك كل ما البرنامج يفتح (بيكلّم GitHub بس، ومش بيبعت أي بيانات عنك)', 'Check for updates when C Tool opens (contacts GitHub only, sends nothing about you)'}"/>
+                    <CheckBox x:Name="TrayCheck" Margin="0,10,0,0" Checked="TrayCheck_Changed" Unchecked="TrayCheck_Changed"
+                              Content="{ui:T 'لما أقفل الشباك، خلّي البرنامج جنب الساعة بدل ما يقفل', 'When I close the window, keep C Tool next to the clock instead of exiting'}"/>
                     <ProgressBar x:Name="UpdateProgress" Height="6" Maximum="100" Margin="0,10,0,0" Visibility="Collapsed" Foreground="{StaticResource AccentGradient}"/>
                 </StackPanel>
             </Border>

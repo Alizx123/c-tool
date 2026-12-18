@@ -1,0 +1,33 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        run: dotnet build App\CTool.csproj -c Debug
+      - name: Self-test
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'selftest'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $p = Start-Process App\bin\Debug\net10.0-windows\win-x64\CTool.exe -ArgumentList "--selftest `"$dir`"" -PassThru
+          if (-not $p.WaitForExit(600000)) { $p.Kill(); throw 'Self-test timed out' }
+          $report = Join-Path $dir 'selftest.txt'
+          if (-not (Test-Path $report)) { throw 'Self-test wrote no report' }
+          Get-Content $report
+          if (Select-String -Path $report -Pattern '^FAIL' -Quiet) { throw 'Self-test failed' }

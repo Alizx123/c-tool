@@ -63,7 +63,9 @@ public partial class App : Application
         {
             try
             {
-                Process.Start(new ProcessStartInfo(Environment.ProcessPath) { UseShellExecute = true, Verb = "runas" });
+                // Pass the arguments on, so "Open in C Tool map" from Explorer still opens the folder after the admin prompt.
+                var forward = string.Join(" ", args.Select(a => "\"" + a.Trim('"').TrimEnd('\\') + "\""));
+                Process.Start(new ProcessStartInfo(Environment.ProcessPath, forward) { UseShellExecute = true, Verb = "runas" });
             }
             catch
             {
@@ -80,13 +82,42 @@ public partial class App : Application
         try { Store.DailySnapshot(); } catch { }
         var window = new MainWindow();
         MainWindow = window;
-        window.Closed += (_, _) => Shutdown();
+        var tray = new Tray(window);
+        window.Closed += (_, _) => { tray.Dispose(); Shutdown(); };
         window.Show();
+
+        // From the Explorer right-click menu: --map "D:\Some folder"
+        int map = Array.IndexOf(args, "--map");
+        if (map >= 0 && map + 1 < args.Length)
+        {
+            // Explorer passes a drive as "C:\" and the quote after a backslash arrives as part of the text.
+            var path = args[map + 1].Trim('"', ' ');
+            if (path.EndsWith(':')) path += "\\";
+            if (Directory.Exists(path)) { window.Navigate("map"); _ = ((Pages.DiskMapPage)window.Page("map")).ScanAsync(path); }
+        }
+
+        ShowWhatsNew();
 
         if (Updates.Installed && Store.Config.CheckUpdates)
         {
             try { if (await Updates.CheckAsync() != null) window.ShowUpdateBadge(); }
             catch (Exception ex) { Store.Log("Update check failed: " + ex.Message); }
         }
+    }
+
+    /// <summary>Once after an update: what changed since the version that ran before. Never on the first run.</summary>
+    static void ShowWhatsNew()
+    {
+        var now = typeof(App).Assembly.GetName().Version;
+        var current = new Version(now.Major, now.Minor, now.Build);
+        var last = Store.Config.LastVersion;
+        if (last == current.ToString()) return;
+        Store.Config.LastVersion = current.ToString();
+        Store.SaveConfig();
+        if (last == null || !Version.TryParse(last, out var before) || before >= current) return;
+        var entries = Changelog.Between(Changelog.Embedded(), before, current, L.En);
+        if (entries.Count == 0) return;
+        var text = string.Join("\n\n", entries.Select(e => e.Version + "\n" + string.Join("\n", e.Lines.Select(l => "•  " + l))));
+        Dialog.Info(L.T("الجديد في C Tool", "What's new in C Tool"), text);
     }
 }

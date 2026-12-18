@@ -19,6 +19,7 @@ public partial class PrefsPage : UserControl, IPage
         (Theme.Light ? LightBtn : DarkBtn).IsChecked = true;
         (L.En ? EnBtn : ArBtn).IsChecked = true;
         AutoCheck.IsChecked = Store.Config.CheckUpdates;
+        TrayCheck.IsChecked = Store.Config.CloseToTray;
         Accents.ItemsSource = Theme.Accents.Select(a => new AccentChoice(a.Key, L.T(a.Ar, a.En),
             new LinearGradientBrush((Color)ColorConverter.ConvertFromString(a.From), (Color)ColorConverter.ConvertFromString(a.To), 45),
             a.Key == Theme.Current.Key)).ToList();
@@ -92,6 +93,13 @@ public partial class PrefsPage : UserControl, IPage
     {
         if (loading) return;
         Store.Config.CheckUpdates = AutoCheck.IsChecked == true;
+        Store.SaveConfig();
+    }
+
+    void TrayCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (loading) return;
+        Store.Config.CloseToTray = TrayCheck.IsChecked == true;
         Store.SaveConfig();
     }
 

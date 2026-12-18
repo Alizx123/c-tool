@@ -20,6 +20,10 @@ public class AppConfig
     public DateTime LastAlert { get; set; }
     /// <summary>Ask GitHub for a newer version when the app opens. The only automatic network call C Tool makes.</summary>
     public bool CheckUpdates { get; set; } = true;
+    /// <summary>Closing the window keeps C Tool in the tray instead of exiting.</summary>
+    public bool CloseToTray { get; set; }
+    /// <summary>The version that last ran, so the next version can show what's new once.</summary>
+    public string LastVersion { get; set; }
 
     public bool IsExcluded(string path) =>
         Exclusions.Any(x => path.Equals(x, StringComparison.OrdinalIgnoreCase)

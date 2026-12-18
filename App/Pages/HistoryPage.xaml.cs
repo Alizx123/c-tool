@@ -14,7 +14,7 @@ public record ChangeRow(ChangeRecord Change)
     };
     public string TimeText => Change.Time.ToString("yyyy/MM/dd HH:mm");
     public string Name => Change.Name;
-    public string Description => Change.Kind == "folder"
+    public string Description => Change.Kind is "folder" or "game"
         ? L.T($"اتنقل من {Change.From} لـ {Change.To}", $"Moved from {Change.From} to {Change.To}")
         : L.T($"اتغير من «{Word(Change.From)}» لـ «{Word(Change.To)}»", $"Changed from \"{Word(Change.From)}\" to \"{Word(Change.To)}\"");
 }
@@ -58,7 +58,14 @@ public partial class HistoryPage : UserControl, IPage
     async void Undo_Click(object sender, RoutedEventArgs e)
     {
         var c = ((ChangeRow)((Button)sender).DataContext).Change;
-        if (c.Kind == "folder")
+        if (c.Kind == "game")
+        {
+            if (Directory.Exists(c.From) && !Fs.IsLink(new DirectoryInfo(c.From))) { Dialog.Info(L.T("راجعة أصلاً", "Already back"), L.T($"{c.Name} موجودة على C أصلاً.", $"{c.Name} is already on C.")); return; }
+            if (!Dialog.Confirm(L.T($"نرجّع {c.Name} لـ C؟", $"Move {c.Name} back to C?"), L.T($"هتتنسخ من {c.To}\nلـ {c.From}\nاقفل اللعبة والـ Launcher الأول.", $"It is copied from {c.To}\nto {c.From}\nClose the game and its launcher first."), Risk.Careful)) return;
+            try { MainWindow.ShowToast(await MainWindow.BusyAsync(L.T("بنرجّع ", "Moving back ") + c.Name, p => Games.MoveBackAsync(c.From, p))); }
+            catch (Exception ex) { Dialog.Info(L.T("ما رجعتش", "Not moved back"), ex.Message, Risk.Careful); }
+        }
+        else if (c.Kind == "folder")
         {
             var f = KnownFolders.All().FirstOrDefault(k => k.Key == c.Id);
             if (f == null) return;

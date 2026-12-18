@@ -16,10 +16,16 @@ if ($Step -in 'all', 'publish') {
 }
 
 if ($Step -in 'all', 'pack') {
+    # This version's CHANGELOG.md section becomes the release notes.
+    $log = Get-Content CHANGELOG.md -Raw -Encoding UTF8
+    $m = [regex]::Match($log, '(?ms)^## ' + [regex]::Escape($Version) + '\s*$(.*?)(?=^## |\z)')
+    $notes = Join-Path $PSScriptRoot 'release-notes.md'
+    Set-Content $notes ($(if ($m.Success) { $m.Groups[1].Value.Trim() } else { "C Tool $Version" })) -Encoding UTF8
+
     # packId must never change after the first release, or installed copies stop getting updates.
     vpk pack --packId CToolApp --packVersion $Version --packDir $publish --mainExe CTool.exe `
         --packTitle 'C Tool' --packAuthors 'C Tool' --icon App\Assets\ctool.ico `
-        --shortcuts 'Desktop,StartMenuRoot' --outputDir Releases
+        --shortcuts 'Desktop,StartMenuRoot' --outputDir Releases --releaseNotes $notes
     if ($LASTEXITCODE) { throw 'vpk pack failed' }
 
     # The classic installer wraps the portable package, which updates itself.

@@ -34,7 +34,7 @@ public static class Snapshot
         foreach (var (key, _, _) in MainWindow.Pages)
         {
             w.Navigate(key);
-            await Task.Delay(key is "home" or "settings" or "apps" or "dev" or "move" or "startup" ? 7000 : 1500);
+            await Task.Delay(key is "home" or "settings" or "apps" or "dev" or "move" or "startup" or "games" ? 7000 : 1500);
             if (key == "map" && w.Page("map") is DiskMapPage map)
             {
                 await map.ScanAsync(Fs.Profile);

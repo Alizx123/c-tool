@@ -4,12 +4,14 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <!-- Only for the tray icon (NotifyIcon). -->
+    <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <AssemblyName>CTool</AssemblyName>
     <RootNamespace>CTool</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>2.3.0</Version>
+    <Version>2.4.0</Version>
     <StartupObject>CTool.Program</StartupObject>
     <ApplicationIcon>Assets\ctool.ico</ApplicationIcon>
     <Company>C Tool</Company>
@@ -30,6 +32,13 @@
 
   <ItemGroup>
     <Resource Include="Assets\ctool.ico" />
+    <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WinForms is here for the tray icon only: keep its names out of every file, they clash with WPF's. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
 
 </Project>

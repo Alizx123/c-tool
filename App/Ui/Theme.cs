@@ -12,23 +12,23 @@ public static class Theme
     // key -> (dark, light)
     static readonly (string Key, string Dark, string Light)[] Base =
     {
-        ("BgBrush",          "#0F1015", "#F4F5F9"),
-        ("SideBrush",        "#0B0C10", "#FFFFFF"),
+        ("BgBrush",          "#0F1015", "#EDF0F5"),
+        ("SideBrush",        "#0B0C10", "#F8F9FC"),
         ("CardBrush",        "#171821", "#FFFFFF"),
-        ("CardHoverBrush",   "#20222D", "#EEF0F6"),
-        ("LineBrush",        "#252734", "#E2E5EE"),
-        ("LineHoverBrush",   "#363A4D", "#C8CDDB"),
-        ("TextBrush",        "#F1F2F7", "#161823"),
-        ("SubBrush",         "#8F94A8", "#5E6478"),
+        ("CardHoverBrush",   "#20222D", "#F1F3F8"),
+        ("LineBrush",        "#252734", "#DFE3EC"),
+        ("LineHoverBrush",   "#363A4D", "#C5CCDB"),
+        ("TextBrush",        "#F1F2F7", "#0F1522"),
+        ("SubBrush",         "#8F94A8", "#566073"),
         ("SafeBrush",        "#34D399", "#059669"),
         ("CarefulBrush",     "#FBBF24", "#B45309"),
         ("RiskyBrush",       "#F87171", "#DC2626"),
         ("DangerBgBrush",    "#3A1F22", "#FDECEC"),
         ("DangerTextBrush",  "#FFB4AE", "#B91C1C"),
-        ("CheckBorderBrush", "#5A5A68", "#A3A8B8"),
+        ("CheckBorderBrush", "#5A5A68", "#9AA2B4"),
         ("ThumbBrush",       "#45454F", "#C5C9D4"),
-        ("AltRowBrush",      "#19191F", "#F8F9FC"),
-        ("InsetBrush",       "#12131A", "#F4F5F9"),
+        ("AltRowBrush",      "#19191F", "#F7F8FB"),
+        ("InsetBrush",       "#12131A", "#F3F5F9"),
         ("OverlayBrush",     "#990A0B10", "#99E9EBF2"),
         ("PopupBrush",       "#1F2230", "#FFFFFF"),
         ("SafeSoftBrush",    "#173A2E", "#D9F5EA"),
@@ -36,6 +36,9 @@ public static class Theme
         ("HeroSubBrush",     "#C9CCE0", "#4A5068"),
         ("GlassBrush",       "#22FFFFFF", "#B3FFFFFF"),
         ("GlassLineBrush",   "#33FFFFFF", "#1F000000"),
+        // Buttons and nav hover: raised in dark, white with a border in light.
+        ("ButtonBrush",      "#20222D", "#FFFFFF"),
+        ("NavHoverBrush",    "#171821", "#ECEFF5"),
     };
 
     public record Accent(string Key, string Ar, string En, string From, string To, string Solid,
@@ -63,7 +66,8 @@ public static class Theme
         foreach (var (key, dark, light) in Base) Solid(r, key, C(l ? light : dark));
 
         var a = Current;
-        Solid(r, "AccentBrush", C(a.Solid));
+        // On white, the bright accent is too faint for text and links; light uses its deeper shade.
+        Solid(r, "AccentBrush", C(l ? a.NumLight : a.Solid));
         Solid(r, "AccentSoftBrush", C(l ? a.SoftLight : a.SoftDark));
         Solid(r, "HeroKickerBrush", C(l ? a.KickLight : a.KickDark));
         Solid(r, "HeroNumberBrush", C(l ? a.NumLight : a.NumDark));
@@ -72,6 +76,8 @@ public static class Theme
         var hero = (l ? a.HeroLight : a.HeroDark).Split(',');
         Gradient(r, "HeroGradient", C(hero[0]), C(hero[1]), C(l ? "#FFFFFF" : "#171821"));
         r["AppFlow"] = L.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
+        // Light cards float on a soft shadow; dark cards don't need one.
+        if (r["CardShadow"] is System.Windows.Media.Effects.DropShadowEffect s && !s.IsFrozen) s.Opacity = l ? 0.07 : 0;
 
     }
 

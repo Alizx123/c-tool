@@ -55,6 +55,7 @@ public partial class DiskMapPage : UserControl, IPage
             EmptyText.Visibility = Visibility.Collapsed;
             PathBar.Visibility = Visibility.Visible;
             ShowNode(tree);
+            if (root.TrimEnd('\\').Equals("C:", StringComparison.OrdinalIgnoreCase)) ShowGrowth(tree);
             Tab_Changed(null, null);
         }
         catch (OperationCanceledException)
@@ -121,7 +122,37 @@ public partial class DiskMapPage : UserControl, IPage
         bool map = MapTab.IsChecked == true;
         MapView.Visibility = map ? Visibility.Visible : Visibility.Collapsed;
         PathBar.Visibility = map ? Visibility.Visible : Visibility.Collapsed;
-        FilesView.Visibility = map ? Visibility.Collapsed : Visibility.Visible;
+        FilesView.Visibility = FilesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        GrowthView.Visibility = GrowthTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Compares this scan of C with the last one, then remembers this one for next time.</summary>
+    void ShowGrowth(DirNode tree)
+    {
+        var now = ScanHistory.Flatten(tree);
+        var prev = ScanHistory.Previous(Shell.IsAdmin);
+        ScanHistory.Save(now, Shell.IsAdmin);
+        if (prev == null)
+        {
+            GrowthHeader.Text = L.T("دي أول مرة تفحص القرص. افحص تاني بعد كام يوم، وهنا هتلاقي الفولدرات اللي كبرت من ساعتها.",
+                "This is your first scan. Scan again in a few days and this list will show which folders grew since then.");
+            GrowthGrid.ItemsSource = null;
+            return;
+        }
+        var list = ScanHistory.Compare(prev.Sizes, now);
+        long grew = list.Where(g => g.Grew).Sum(g => g.Delta);
+        var since = Ages.Text(prev.Time);
+        GrowthHeader.Text = list.Count == 0
+            ? L.T($"مقارنة بالفحص اللي فات ({since}): مفيش فولدر اتغير أكتر من 200 MB.", $"Compared with the last scan ({since}): no folder changed by more than 200 MB.")
+            : L.T($"مقارنة بالفحص اللي فات ({since}): الفولدرات دي كبرت {Fs.Format(grew)}. البرتقالي كبر، والأخضر صغر.",
+                  $"Compared with the last scan ({since}): these folders grew by {Fs.Format(grew)}. Orange grew, green shrank.");
+        GrowthGrid.ItemsSource = list;
+    }
+
+    void OpenGrowth_Click(object sender, RoutedEventArgs e)
+    {
+        var p = ((Growth)((Button)sender).DataContext).Path;
+        if (Directory.Exists(p)) Fs.OpenFolder(p);
     }
 
     void ShowFile_Click(object sender, RoutedEventArgs e) => Fs.ShowInExplorer(((FileEntry)((Button)sender).DataContext).Path);

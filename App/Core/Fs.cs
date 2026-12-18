@@ -164,6 +164,41 @@ public static class Fs
     static extern int SHFileOperation(ref SHFILEOPSTRUCT op);
 
     /// <summary>Sends a file or folder to the Recycle Bin, so the user can still get it back.</summary>
+    /// <summary>
+    /// Copies a folder tree. Links are not followed: each one is reported as a failure, so the caller can refuse to
+    /// delete the original. Returns the bytes copied and every path that failed.
+    /// </summary>
+    public static (long Copied, List<string> Failed) CopyTree(string source, string target, Action<long> onProgress = null)
+    {
+        var failed = new List<string>();
+        long copied = 0;
+        var stack = new Stack<(string From, string To)>();
+        stack.Push((source, target));
+        while (stack.Count > 0)
+        {
+            var (from, to) = stack.Pop();
+            Directory.CreateDirectory(to);
+            IEnumerable<FileSystemInfo> entries;
+            try { entries = new DirectoryInfo(from).EnumerateFileSystemInfos("*", Flat).ToList(); }
+            catch (Exception ex) { failed.Add(from + ": " + ex.Message); continue; }
+            foreach (var e in entries)
+            {
+                var dest = Path.Combine(to, e.Name);
+                if (IsLink(e)) { failed.Add(e.FullName + L.T(": اختصار من نوع junction، لازم يتنقل يدوي", ": a junction link, must be moved by hand")); continue; }
+                if (e is DirectoryInfo) { stack.Push((e.FullName, dest)); continue; }
+                try
+                {
+                    File.Copy(e.FullName, dest, overwrite: e.Name.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase));
+                    File.SetAttributes(dest, e.Attributes);
+                    copied += ((FileInfo)e).Length;
+                    onProgress?.Invoke(copied);
+                }
+                catch (Exception ex) { failed.Add(e.FullName + ": " + ex.Message); }
+            }
+        }
+        return (copied, failed);
+    }
+
     public static bool ToRecycleBin(string path)
     {
         if (Store.Config.IsExcluded(path)) return false;

@@ -85,36 +85,8 @@ public static class KnownFolders
         if (drive.AvailableFreeSpace < need + (200L << 20))
             throw new Exception(L.T($"القرص {drive.Name} مفيهوش مساحة كفاية. محتاجين {Fs.Format(need)}.", $"Drive {drive.Name} doesn't have enough space. {Fs.Format(need)} is needed."));
 
-        var failed = new List<string>();
-        long copied = 0;
-        await Task.Run(() =>
-        {
-            Directory.CreateDirectory(target);
-            var stack = new Stack<(string From, string To)>();
-            stack.Push((source, target));
-            while (stack.Count > 0)
-            {
-                var (from, to) = stack.Pop();
-                Directory.CreateDirectory(to);
-                IEnumerable<FileSystemInfo> entries;
-                try { entries = new DirectoryInfo(from).EnumerateFileSystemInfos("*", Fs.Flat).ToList(); }
-                catch (Exception ex) { failed.Add(from + ": " + ex.Message); continue; }
-                foreach (var e in entries)
-                {
-                    var dest = Path.Combine(to, e.Name);
-                    if (Fs.IsLink(e)) { failed.Add(e.FullName + L.T(": اختصار من نوع junction، لازم يتنقل يدوي", ": a junction link, must be moved by hand")); continue; }
-                    if (e is DirectoryInfo) { stack.Push((e.FullName, dest)); continue; }
-                    try
-                    {
-                        File.Copy(e.FullName, dest, overwrite: e.Name.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase));
-                        File.SetAttributes(dest, e.Attributes);
-                        copied += ((FileInfo)e).Length;
-                        progress(L.T($"بننسخ... {Fs.Format(copied)} من {Fs.Format(need)}", $"Copying... {Fs.Format(copied)} of {Fs.Format(need)}"));
-                    }
-                    catch (Exception ex) { failed.Add(e.FullName + ": " + ex.Message); }
-                }
-            }
-        });
+        var (copied, failed) = await Task.Run(() => Fs.CopyTree(source, target,
+            c => progress(L.T($"بننسخ... {Fs.Format(c)} من {Fs.Format(need)}", $"Copying... {Fs.Format(c)} of {Fs.Format(need)}"))));
 
         if (failed.Count > 0)
         {

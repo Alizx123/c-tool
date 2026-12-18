@@ -45,7 +45,7 @@
 
 ## للمطور
 
-- الكود موجود في `App\` (C# وWPF على .NET 8).
+- الكود موجود في `App\` (C# وWPF على .NET 10).
 - عشان تعمل ملف التسطيب على جهازك: `dotnet tool install -g vpk`، وبعدين `.\build-release.ps1 -Version 2.1.0`، والملف هيطلع في `Releases\`.
 - **إصدار جديد:** غيّر `<Version>` في `App\CTool.csproj`، وبعدين `git tag v2.2.0` و`git push --tags`. GitHub Actions هيبني البرنامج وينشر الإصدار لوحده، والنسخ المتسطبة هتتحدّث منه.
 - `CTool.exe --selftest <folder>`: بيختبر المسح والبحث في فولدر تجربة.

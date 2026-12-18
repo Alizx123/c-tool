@@ -51,3 +51,9 @@
 - `CTool.exe --selftest <folder>`: بيختبر المسح والبحث في فولدر تجربة.
 - `CTool.exe --snapshot <folder> [light|dark] [ar|en] [blue|green|orange|pink]`: بيصوّر كل صفحة في ملف PNG.
 - `CTool.ps1`: النسخة الأولى (سكريبت PowerShell)، لسه شغالة.
+
+## الرخصة
+
+C Tool برنامج حر تحت رخصة **GNU GPL v3**. تقدر تستخدمه وتعدّل فيه وتوزّعه، بشرط إن أي نسخة معدّلة تتنشر هي كمان بكودها وبنفس الرخصة. التفاصيل في ملف [LICENSE](LICENSE).
+
+> **License:** Copyright (C) 2026 Alizx123. C Tool is free software under the GNU General Public License v3.0 or later. It comes with no warranty. See [LICENSE](LICENSE).

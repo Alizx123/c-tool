@@ -14,6 +14,7 @@
     <ApplicationIcon>Assets\ctool.ico</ApplicationIcon>
     <Company>C Tool</Company>
     <Description>C Tool: clean drive C with confidence</Description>
+    <Copyright>Copyright (C) 2026 Alizx123. GPL-3.0-or-later</Copyright>
     <Product>C Tool</Product>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

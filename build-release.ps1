@@ -1,4 +1,4 @@
-# Builds C Tool and makes the installer (Releases\CTool-win-Setup.exe) and the update packages.
+# Builds C Tool, the update packages (Velopack) and the installer wizard (Releases\CTool-Setup.exe).
 # Usage: .\build-release.ps1 -Version 2.1.0
 param([Parameter(Mandatory)][string]$Version)
 $ErrorActionPreference = 'Stop'
@@ -15,3 +15,12 @@ vpk pack --packId CToolApp --packVersion $Version --packDir $publish --mainExe C
     --packTitle 'C Tool' --packAuthors 'C Tool' --icon App\Assets\ctool.ico `
     --shortcuts 'Desktop,StartMenuRoot' --outputDir Releases
 if ($LASTEXITCODE) { throw 'vpk pack failed' }
+
+# The classic installer (Releases\CTool-Setup.exe): wraps the portable package, which updates itself.
+$portable = Join-Path $PSScriptRoot 'portable'
+if (Test-Path $portable) { Remove-Item $portable -Recurse -Force }
+Expand-Archive Releases\CToolApp-win-Portable.zip -DestinationPath $portable
+$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw 'Inno Setup 6 is not installed (winget install JRSoftware.InnoSetup)' }
+& $iscc /Q "/DAppVersion=$Version" "/DSourceDir=$portable" installer\CTool.iss
+if ($LASTEXITCODE) { throw 'Inno Setup failed' }

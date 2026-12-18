@@ -8,13 +8,13 @@
 
 ## التسطيب
 
-1. نزّل **`CToolApp-win-Setup.exe`** من آخر إصدار في صفحة [Releases](../../releases/latest).
-2. افتحه، والبرنامج هيتسطب ويظهر على سطح المكتب وفي قايمة Start. مش محتاج تسطب أي حاجة تانية.
+1. نزّل **`CTool-Setup.exe`** من آخر إصدار في صفحة [Releases](../../releases/latest).
+2. افتحه وامشي مع الخطوات: اختار اللغة، ووافق على الرخصة، واختار مكان التسطيب (العادي `C:\Program Files\C Tool`)، وتختار لو عايز أيقونة على سطح المكتب. مش محتاج تسطب أي حاجة تانية.
 3. البرنامج بيدوّر على تحديثات لوحده كل ما تفتحه، ولو فيه نسخة جديدة هيظهرلك زرار «نسخة جديدة».
 
 لو الويندوز طلّع شاشة «Windows protected your PC»، دوس **More info** وبعدين **Run anyway**. ده بيحصل مع أي برنامج جديد لسه مش موقّع رقمياً.
 
-تقدر تشيل البرنامج من **الإعدادات ← Apps** زي أي برنامج. إعداداتك وسجلك بيفضلوا في `%LOCALAPPDATA%\CTool`.
+تقدر تشيل البرنامج من **الإعدادات ← Apps** زي أي برنامج، وبيمسح معاه المهام المجدولة بتاعته. إعداداتك وسجلك بيفضلوا في `%LOCALAPPDATA%\CTool`.
 
 ## الصفحات
 
@@ -46,7 +46,7 @@
 ## للمطور
 
 - الكود موجود في `App\` (C# وWPF على .NET 10).
-- عشان تعمل ملف التسطيب على جهازك: `dotnet tool install -g vpk`، وبعدين `.\build-release.ps1 -Version 2.1.0`، والملف هيطلع في `Releases\`.
+- عشان تعمل ملف التسطيب على جهازك: `dotnet tool install -g vpk` و`winget install JRSoftware.InnoSetup`، وبعدين `.\build-release.ps1 -Version 2.1.0`، والملف `CTool-Setup.exe` هيطلع في `Releases\`. معالج التسطيب متعرّف في `installer\CTool.iss`.
 - **إصدار جديد:** غيّر `<Version>` في `App\CTool.csproj`، وبعدين `git tag v2.2.0` و`git push --tags`. GitHub Actions هيبني البرنامج وينشر الإصدار لوحده، والنسخ المتسطبة هتتحدّث منه.
 - `CTool.exe --selftest <folder>`: بيختبر المسح والبحث في فولدر تجربة.
 - `CTool.exe --snapshot <folder> [light|dark] [ar|en] [blue|green|orange|pink]`: بيصوّر كل صفحة في ملف PNG.

@@ -19,8 +19,10 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Install Velopack
-        run: dotnet tool install -g vpk --version 1.2.161
+      - name: Install Velopack and Inno Setup
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          choco install innosetup -y --no-progress
 
       - name: Read version from tag
         shell: pwsh
@@ -39,3 +41,14 @@ jobs:
       - name: Publish GitHub Release
         shell: pwsh
         run: vpk upload github --repoUrl "https://github.com/${{ github.repository }}" --token "${{ secrets.GITHUB_TOKEN }}" -o Releases --publish --releaseName "C Tool $env:VERSION" --tag "${{ github.ref_name }}"
+
+      # People download only the wizard installer. The one-click Velopack setup and the zip stay out of the release;
+      # the .nupkg and releases.win.json stay, installed copies update from them.
+      - name: Swap in the wizard installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete-asset "${{ github.ref_name }}" CToolApp-win-Setup.exe -y -R "${{ github.repository }}"
+          gh release delete-asset "${{ github.ref_name }}" CToolApp-win-Portable.zip -y -R "${{ github.repository }}"
+          gh release upload "${{ github.ref_name }}" Releases/CTool-Setup.exe -R "${{ github.repository }}"

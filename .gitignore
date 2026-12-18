@@ -6,3 +6,4 @@ Program/
 *.user
 .vs/
 CTool-log.txt
+portable/

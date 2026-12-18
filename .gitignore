@@ -1,0 +1,8 @@
+bin/
+obj/
+publish/
+Releases/
+Program/
+*.user
+.vs/
+CTool-log.txt

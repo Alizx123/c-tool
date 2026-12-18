@@ -1,0 +1,103 @@
+﻿<Window x:Class="CTool.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:CTool.Ui"
+        Title="C Tool" Width="1260" Height="840" MinWidth="1000" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="14" Icon="/Assets/ctool.ico"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Grid>
+        <!-- Everything except the overlays, so it can be blurred while busy -->
+        <Grid x:Name="ShellGrid">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="244"/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+
+            <Border Background="{StaticResource SideBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="26,24,24,18">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="38" Height="38" CornerRadius="11" Background="{StaticResource AccentGradient}">
+                                <Border.Effect>
+                                    <DropShadowEffect x:Name="LogoGlow" Color="#6C8CFF" BlurRadius="18" ShadowDepth="0" Opacity="0.55"/>
+                                </Border.Effect>
+                                <TextBlock Text="C" Foreground="White" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="C Tool" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="Bold"/>
+                                <TextBlock Text="{ui:T 'نضّف وانت فاهم', 'Clean with confidence'}" Foreground="{StaticResource SubBrush}" FontSize="12"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Shown when a newer version is on GitHub -->
+                    <Button x:Name="UpdateBadge" DockPanel.Dock="Bottom" Margin="16,0,16,10" Style="{StaticResource PrimaryButton}"
+                            HorizontalAlignment="Stretch" Visibility="Collapsed" Click="UpdateBadge_Click"/>
+
+                    <!-- Mini drive meter at the bottom of the sidebar -->
+                    <Border DockPanel.Dock="Bottom" Margin="16,0,16,18" Padding="14,12" CornerRadius="12" Background="{StaticResource CardBrush}">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" x:Name="SideFree" Foreground="{StaticResource SubBrush}" FontSize="12"/>
+                                <TextBlock Text="{ui:T 'قرص C', 'Drive C'}" FontSize="12.5" FontWeight="SemiBold"/>
+                            </DockPanel>
+                            <ProgressBar x:Name="SideBar" Height="6" Maximum="100" Margin="0,8,0,8" Foreground="{StaticResource AccentGradient}"/>
+                            <TextBlock x:Name="AdminText" Foreground="{StaticResource SubBrush}" FontSize="11.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="Nav"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <ContentControl x:Name="Host" Grid.Column="1" Focusable="False"/>
+        </Grid>
+
+        <!-- Busy overlay: blocks the window while something runs -->
+        <Grid x:Name="Busy" Background="{StaticResource OverlayBrush}" Visibility="Collapsed">
+            <Border Style="{StaticResource Card}" Width="480" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,24">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="40" ShadowDepth="8" Opacity="0.5"/>
+                </Border.Effect>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <ui:RingGauge x:Name="Spinner" Width="30" Height="30" Thickness="4" Value="28" TrackBrush="{StaticResource LineBrush}" RenderTransformOrigin="0.5,0.5">
+                            <ui:RingGauge.RenderTransform><RotateTransform x:Name="SpinAngle"/></ui:RingGauge.RenderTransform>
+                            <ui:RingGauge.Triggers>
+                                <EventTrigger RoutedEvent="Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="SpinAngle" Storyboard.TargetProperty="Angle" From="0" To="360" Duration="0:0:0.9" RepeatBehavior="Forever"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </ui:RingGauge.Triggers>
+                        </ui:RingGauge>
+                        <TextBlock x:Name="BusyTitle" Style="{StaticResource H2}" Margin="14,0,0,0" TextWrapping="Wrap" MaxWidth="380" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock x:Name="BusyText" Style="{StaticResource Sub}" Margin="44,10,0,0" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{ui:T 'ما تقفلش البرنامج لحد ما يخلص.', 'Please keep C Tool open until it finishes.'}" Style="{StaticResource Sub}" FontSize="12" Margin="44,6,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Toast: short success messages that fade away by themselves -->
+        <Border x:Name="Toast" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="244,0,0,32" Padding="18,12" CornerRadius="14"
+                Background="{StaticResource PopupBrush}" BorderBrush="{StaticResource LineHoverBrush}" BorderThickness="1" Opacity="0" IsHitTestVisible="False">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.55"/>
+            </Border.Effect>
+            <Border.RenderTransform><TranslateTransform x:Name="ToastShift"/></Border.RenderTransform>
+            <StackPanel Orientation="Horizontal">
+                <Border Width="26" Height="26" CornerRadius="13" Background="{StaticResource SafeSoftBrush}">
+                    <TextBlock x:Name="ToastIcon" Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource SafeBrush}" HorizontalAlignment="Center"/>
+                </Border>
+                <TextBlock x:Name="ToastText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14.5" FontWeight="SemiBold"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,72 @@
+<UserControl x:Class="CTool.Pages.LeftoversPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:CTool.Ui">
+    <Grid Margin="34,30,34,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+        </Grid.RowDefinitions>
+        <TextBlock Text="{ui:T 'البواقي', 'Leftovers'}" Style="{StaticResource H1}"/>
+        <TextBlock Grid.Row="1" Style="{StaticResource Sub}" Margin="0,0,0,14"
+                   Text="{ui:T 'حاجات خلص دورها: برامج تسطيب نزّلتها وسطبتها من زمان، وفولدرات فاضية خالص. أي حاجة هتمسحها بتروح سلة المحذوفات، فتقدر ترجّعها.', 'Things that already did their job: installers you downloaded and ran long ago, and folders with nothing inside. Anything you delete goes to the Recycle Bin, so you can get it back.'}"/>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
+            <RadioButton x:Name="TabInstallers" Content="{ui:T 'برامج تسطيب قديمة', 'Old installers'}" Style="{StaticResource TabButton}" IsChecked="True" Checked="Tab_Changed"/>
+            <RadioButton x:Name="TabEmpty" Content="{ui:T 'فولدرات فاضية', 'Empty folders'}" Style="{StaticResource TabButton}" Margin="6,0,0,0" Checked="Tab_Changed"/>
+        </StackPanel>
+
+        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14">
+            <StackPanel>
+                <TextBlock x:Name="TabHelp" Style="{StaticResource Sub}" Margin="0,0,0,10"/>
+                <StackPanel Orientation="Horizontal">
+                    <StackPanel x:Name="AgePanel" Orientation="Horizontal">
+                        <TextBlock Text="{ui:T 'ما اتلمستش من:', 'Untouched for:'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox x:Name="AgeBox" Width="130" Margin="0,0,20,0"/>
+                    </StackPanel>
+                    <Button x:Name="FindBtn" Content="{ui:T 'دوّر', 'Search'}" Style="{StaticResource PrimaryButton}" Click="Find_Click" MinWidth="90"/>
+                    <Button x:Name="CancelBtn" Content="{ui:T 'وقّف', 'Stop'}" Margin="8,0,0,0" Visibility="Collapsed" Click="Cancel_Click"/>
+                </StackPanel>
+                <TextBlock x:Name="ProgressText" Style="{StaticResource Sub}" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+            </StackPanel>
+        </Border>
+
+        <DockPanel Grid.Row="4" x:Name="ResultBar" Margin="0,0,0,10" LastChildFill="False" Visibility="Collapsed">
+            <TextBlock DockPanel.Dock="Left" x:Name="SummaryText" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+            <Button DockPanel.Dock="Right" Content="{ui:T 'ابعت المحدد للسلة', 'Move selected to Recycle Bin'}" Style="{StaticResource DangerButton}" Click="Delete_Click"/>
+            <Button DockPanel.Dock="Right" Content="{ui:T 'شيل التحديد', 'Clear selection'}" Margin="0,0,8,0" Click="SelectNone_Click"/>
+            <Button DockPanel.Dock="Right" Content="{ui:T 'حدد الكل', 'Select all'}" Margin="0,0,8,0" Click="SelectAll_Click"/>
+        </DockPanel>
+
+        <ScrollViewer Grid.Row="5" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="List" Margin="0,0,6,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding IsChecked}"/>
+                                <StackPanel Grid.Column="1" Margin="12,0">
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource LtrText}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Folder}" Style="{StaticResource PathText}" ToolTip="{Binding Path}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding AgeText}" Style="{StaticResource Sub}" FontSize="12.5" VerticalAlignment="Center" Margin="8,0"/>
+                                <TextBlock Grid.Column="3" Text="{Binding SizeText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0"/>
+                                <Button Grid.Column="4" Content="{ui:T 'مكانه', 'Location'}" Style="{StaticResource GhostButton}" Click="Show_Click"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

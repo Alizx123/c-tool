@@ -1,0 +1,41 @@
+# Push a tag like v2.2.0 and this builds C Tool, makes the installer and publishes it as a GitHub Release.
+# Installed copies find the new version there and update themselves.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Install Velopack
+        run: dotnet tool install -g vpk --version 1.2.161
+
+      - name: Read version from tag
+        shell: pwsh
+        run: echo "VERSION=$('${{ github.ref_name }}'.TrimStart('v'))" >> $env:GITHUB_ENV
+
+      # The last release lets Velopack build a small "delta" update instead of a full download.
+      - name: Download previous release
+        shell: pwsh
+        run: vpk download github --repoUrl "https://github.com/${{ github.repository }}" --token "${{ secrets.GITHUB_TOKEN }}" -o Releases
+        continue-on-error: true
+
+      - name: Build installer
+        shell: pwsh
+        run: ./build-release.ps1 -Version $env:VERSION
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        run: vpk upload github --repoUrl "https://github.com/${{ github.repository }}" --token "${{ secrets.GITHUB_TOKEN }}" -o Releases --publish --releaseName "C Tool $env:VERSION" --tag "${{ github.ref_name }}"

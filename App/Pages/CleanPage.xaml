@@ -1,0 +1,38 @@
+﻿<UserControl x:Class="CTool.Pages.CleanPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:CTool.Ui">
+    <Grid Margin="34,30,34,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+        </Grid.RowDefinitions>
+        <TextBlock Text="{ui:T 'التنضيف', 'Clean up'}" Style="{StaticResource H1}"/>
+        <TextBlock Grid.Row="1" Style="{StaticResource Sub}" Margin="0,0,0,16"
+                   Text="{ui:T 'اختار اللي عايز تنضفه. دوس «اشرحلي» جنب أي بند عشان تعرف هو إيه، وهيأثر عليك إزاي، وينفع يترجع ولا لأ.', 'Pick what to clean. Press Explain next to any item to see what it is, how it affects you, and whether it can be undone.'}"/>
+        <DockPanel Grid.Row="2" Margin="0,0,0,14" LastChildFill="False">
+            <Button DockPanel.Dock="Left" Content="{ui:T 'حدد الآمن بس', 'Select safe only'}" Click="SelectSafe_Click"/>
+            <Button DockPanel.Dock="Left" Content="{ui:T 'شيل التحديد', 'Clear selection'}" Margin="8,0,0,0" Click="SelectNone_Click"/>
+            <Button DockPanel.Dock="Left" x:Name="MeasureBtn" Content="{ui:T 'احسب الأحجام تاني', 'Measure again'}" Margin="8,0,0,0" Click="Measure_Click"/>
+            <Button DockPanel.Dock="Right" x:Name="CleanBtn" Content="{ui:T 'نضّف المحدد', 'Clean selected'}" Style="{StaticResource PrimaryButton}" Click="Clean_Click"/>
+            <TextBlock DockPanel.Dock="Right" x:Name="SelectedText" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+        </DockPanel>
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,6,0">
+                <ui:CleanList x:Name="List"/>
+                <StackPanel x:Name="GamesHeader" Orientation="Horizontal" Margin="0,18,0,12" Visibility="Collapsed">
+                    <Border Style="{StaticResource IconTile}" Width="32" Height="32" CornerRadius="9">
+                        <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" Foreground="{StaticResource AccentBrush}" FontSize="15" HorizontalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{ui:T 'الألعاب وكارت الشاشة', 'Games and graphics'}" Style="{StaticResource H2}"/>
+                        <TextBlock Text="{ui:T 'كاش اللانشرات والدرايفرات. الألعاب نفسها والسيفات مش بتتلمس.', 'Launcher and driver caches. Your games and saves are never touched.'}" Style="{StaticResource Sub}" FontSize="12.5"/>
+                    </StackPanel>
+                </StackPanel>
+                <ui:CleanList x:Name="GamesList"/>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

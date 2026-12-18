@@ -1,0 +1,141 @@
+﻿using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using CTool.Core;
+using CTool.Ui;
+
+namespace CTool.Pages;
+
+public record ChildRow(string Name, string Path, long Size, double Percent, DirNode Node)
+{
+    public string SizeText => Fs.Format(Size);
+}
+
+public partial class DiskMapPage : UserControl, IPage
+{
+    static string FilesLabel => L.T("ملفات جوه الفولدر ده", "Files in this folder");
+    static readonly int[] FilterDays = { 0, 180, 365, 730 };
+    DirNode current;
+    ObservableCollection<FileEntry> largest;
+    CancellationTokenSource cts;
+
+    public DiskMapPage()
+    {
+        InitializeComponent();
+        AgeFilter.ItemsSource = new[] { L.T("كل الملفات", "All files"), L.T("ما اتلمستش من 6 شهور", "Unused for 6 months"),
+                                        L.T("ما اتلمستش من سنة", "Unused for a year"), L.T("ما اتلمستش من سنتين", "Unused for 2 years") };
+        AgeFilter.SelectedIndex = 0;
+        Map.BlockClicked += tag => { if (tag is DirNode d && d.Size > 0) ShowNode(d); };
+    }
+
+    public void OnShown() { }
+
+    public void ShowFilesTab() => FilesTab.IsChecked = true;
+
+    async void Scan_Click(object sender, RoutedEventArgs e) => await ScanAsync(@"C:\");
+
+    public async Task ScanAsync(string root)
+    {
+        cts = new CancellationTokenSource();
+        var progress = new ScanProgress();
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        timer.Tick += (_, _) => ProgressText.Text = L.T($"اتفحص {progress.Files:N0} ملف ({Fs.Format(progress.Bytes)})   {progress.Current}", $"Scanned {progress.Files:N0} files ({Fs.Format(progress.Bytes)})   {progress.Current}");
+        ScanBtn.IsEnabled = false;
+        CancelBtn.Visibility = Visibility.Visible;
+        EmptyText.Text = L.T("بنفحص... ممكن تفضل في البرنامج وتشوف صفحات تانية.", "Scanning... feel free to look at other pages meanwhile.");
+        timer.Start();
+        try
+        {
+            var (tree, files) = await DiskScanner.ScanAsync(root, progress, cts.Token);
+            largest = new ObservableCollection<FileEntry>(files);
+            FilesGrid.ItemsSource = largest;
+            ApplyAgeFilter();
+            ProgressText.Text = L.T($"خلصنا: {progress.Files:N0} ملف، {Fs.Format(tree.Size)}. (فولدرات النظام المقفولة ما بتتحسبش)", $"Done: {progress.Files:N0} files, {Fs.Format(tree.Size)}. (Locked system folders are not counted)");
+            EmptyText.Visibility = Visibility.Collapsed;
+            PathBar.Visibility = Visibility.Visible;
+            ShowNode(tree);
+            Tab_Changed(null, null);
+        }
+        catch (OperationCanceledException)
+        {
+            ProgressText.Text = L.T("الفحص اتوقف.", "Scan stopped.");
+            EmptyText.Text = L.T("الفحص اتوقف. دوس «افحص قرص C» تاني وقت ما تحب.", "Scan stopped. Press Scan drive C again whenever you like.");
+        }
+        finally
+        {
+            timer.Stop();
+            ScanBtn.IsEnabled = true;
+            ScanBtn.Content = L.T("افحص تاني", "Scan again");
+            CancelBtn.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    void Cancel_Click(object sender, RoutedEventArgs e) => cts?.Cancel();
+
+    void AgeFilter_Changed(object sender, SelectionChangedEventArgs e) => ApplyAgeFilter();
+
+    void ApplyAgeFilter()
+    {
+        if (largest == null) return;
+        int days = FilterDays[Math.Max(0, AgeFilter.SelectedIndex)];
+        var cutoff = DateTime.Now.AddDays(-days);
+        System.Windows.Data.CollectionViewSource.GetDefaultView(largest).Filter = days == 0 ? null : o => ((FileEntry)o).Touched < cutoff;
+    }
+
+    void ShowNode(DirNode node)
+    {
+        current = node;
+        PathText.Text = node.FullPath;
+        UpBtn.IsEnabled = node.Parent != null;
+
+        var items = node.Children.Select(c => new TreemapView.Item(c.Name, c.Size, c)).ToList();
+        if (node.FilesSize > 0) items.Add(new TreemapView.Item($"{FilesLabel} ({node.FileCount:N0})", node.FilesSize, null));
+        Map.SetItems(items);
+
+        double total = Math.Max(1, node.Size);
+        var rows = node.Children.Where(c => c.Size > 0).Take(200)
+            .Select(c => new ChildRow(c.Name, c.FullPath, c.Size, c.Size * 100.0 / total, c)).ToList();
+        if (node.FilesSize > 0) rows.Add(new ChildRow(FilesLabel, node.FullPath, node.FilesSize, node.FilesSize * 100.0 / total, null));
+        ChildList.ItemsSource = rows.OrderByDescending(r => r.Size).ToList();
+    }
+
+    void Child_Click(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).Tag is DirNode d && d.Size > 0) ShowNode(d);
+    }
+
+    void Up_Click(object sender, RoutedEventArgs e)
+    {
+        if (current?.Parent != null) ShowNode(current.Parent);
+    }
+
+    void OpenHere_Click(object sender, RoutedEventArgs e)
+    {
+        if (current != null) Fs.OpenFolder(current.FullPath);
+    }
+
+    void Tab_Changed(object sender, RoutedEventArgs e)
+    {
+        if (MapView == null || current == null) return;
+        bool map = MapTab.IsChecked == true;
+        MapView.Visibility = map ? Visibility.Visible : Visibility.Collapsed;
+        PathBar.Visibility = map ? Visibility.Visible : Visibility.Collapsed;
+        FilesView.Visibility = map ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    void ShowFile_Click(object sender, RoutedEventArgs e) => Fs.ShowInExplorer(((FileEntry)((Button)sender).DataContext).Path);
+
+    void RecycleFile_Click(object sender, RoutedEventArgs e)
+    {
+        var f = (FileEntry)((Button)sender).DataContext;
+        if (!f.CanDelete) return;
+        if (!Dialog.Confirm(L.T("نبعت الملف ده للسلة؟", "Move this file to the Recycle Bin?"), $"{f.Name}\n{f.Folder}\n{f.SizeText}\n\n" + L.T("هيروح سلة المحذوفات، وتقدر ترجّعه من هناك. المساحة مش هترجع غير لما تفضّي السلة.", "It goes to the Recycle Bin and you can restore it from there. The space only comes back when you empty the bin."), Risk.Careful)) return;
+        if (Fs.ToRecycleBin(f.Path))
+        {
+            Store.Log($"Sent to Recycle Bin: {f.Path} ({f.SizeText})");
+            largest.Remove(f);
+        }
+        else Dialog.Info(L.T("ما قدرناش", "Couldn't do it"), L.T("الملف مفتوح في برنامج تاني، أو مش مسموح نمسحه. اقفل البرنامج اللي فاتحه وجرّب تاني.", "The file is open in another program, or can't be deleted. Close the program using it and try again."), Risk.Careful);
+    }
+}

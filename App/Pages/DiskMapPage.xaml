@@ -1,0 +1,118 @@
+﻿<UserControl x:Class="CTool.Pages.DiskMapPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:CTool.Ui">
+    <Grid Margin="34,30,34,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+        </Grid.RowDefinitions>
+        <TextBlock Text="{ui:T 'خريطة القرص', 'Disk map'}" Style="{StaticResource H1}"/>
+        <TextBlock Grid.Row="1" Style="{StaticResource Sub}" Margin="0,0,0,16"
+                   Text="{ui:T 'كل مربع حجمه على قد المساحة اللي الفولدر واخدها. دوس على أي مربع عشان تدخل جواه، وكده تلاقي بسرعة إيه اللي مالي القرص.', 'Each box is as big as the space its folder takes. Click any box to go inside it, and quickly find what fills your drive.'}"/>
+
+        <DockPanel Grid.Row="2" Margin="0,0,0,12" LastChildFill="False">
+            <Button DockPanel.Dock="Left" x:Name="ScanBtn" Content="{ui:T 'افحص قرص C', 'Scan drive C'}" Style="{StaticResource PrimaryButton}" Click="Scan_Click"/>
+            <Button DockPanel.Dock="Left" x:Name="CancelBtn" Content="{ui:T 'وقّف', 'Stop'}" Margin="8,0,0,0" Visibility="Collapsed" Click="Cancel_Click"/>
+            <Border DockPanel.Dock="Right" Background="{StaticResource CardBrush}" CornerRadius="9" Padding="3">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="MapTab" Content="{ui:T 'الخريطة', 'Map'}" Style="{StaticResource TabButton}" GroupName="MapTabs" IsChecked="True" Checked="Tab_Changed"/>
+                    <RadioButton x:Name="FilesTab" Content="{ui:T 'أكبر الملفات', 'Largest files'}" Style="{StaticResource TabButton}" GroupName="MapTabs" Checked="Tab_Changed"/>
+                </StackPanel>
+            </Border>
+            <TextBlock DockPanel.Dock="Left" x:Name="ProgressText" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="16,0,0,0" MaxWidth="520" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+
+        <!-- Breadcrumb -->
+        <Border Grid.Row="3" x:Name="PathBar" Background="{StaticResource CardBrush}" CornerRadius="9" Padding="6" Margin="0,0,0,10" Visibility="Collapsed">
+            <DockPanel>
+                <Button DockPanel.Dock="Left" x:Name="UpBtn" Style="{StaticResource GhostButton}" Click="Up_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE74A;" Style="{StaticResource Icon}" FontSize="12"/>
+                        <TextBlock Text="{ui:T 'ارجع لفوق', 'Up'}" Margin="6,0,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button DockPanel.Dock="Right" Content="{ui:T 'افتح في Explorer', 'Open in Explorer'}" Style="{StaticResource GhostButton}" Click="OpenHere_Click"/>
+                <TextBlock x:Name="PathText" Style="{StaticResource PathText}" FontSize="13" VerticalAlignment="Center" Margin="10,0"/>
+            </DockPanel>
+        </Border>
+
+        <TextBlock Grid.Row="4" x:Name="EmptyText" Style="{StaticResource Sub}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" FontSize="15"
+                   Text="{ui:T 'دوس «افحص قرص C» عشان نشوف إيه اللي واخد المساحة.&#x0a;الفحص بياخد من دقيقة لكام دقيقة، ومش بيغيّر أي حاجة.', 'Press Scan drive C to see what takes up the space.&amp;#x0a;The scan takes one to a few minutes and changes nothing.'}"/>
+
+        <!-- Map view -->
+        <Grid Grid.Row="4" x:Name="MapView" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Padding="6" Margin="0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="ChildList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource RowButton}" Tag="{Binding Node}" Click="Child_Click" ToolTip="{Binding Path}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Foreground="{StaticResource SubBrush}" FontSize="12.5"/>
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                        </DockPanel>
+                                        <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="4" Margin="0,5,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="6" Margin="0">
+                <ui:TreemapView x:Name="Map"/>
+            </Border>
+        </Grid>
+
+        <!-- Largest files view -->
+        <Border Grid.Row="4" x:Name="FilesView" Style="{StaticResource Card}" Padding="4" Margin="0" Visibility="Collapsed">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="12,8,12,8">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                        <TextBlock Text="{ui:T 'اعرض:', 'Show:'}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox x:Name="AgeFilter" Width="170" SelectionChanged="AgeFilter_Changed"/>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Sub}" VerticalAlignment="Center"
+                               Text="{ui:T 'الملفات بتروح سلة المحذوفات، فتقدر ترجّعها. المساحة بترجع لما تفضّي السلة. ملفات النظام والبرامج مقفول مسحها من هنا عشان أمانك.', 'Files go to the Recycle Bin, so you can get them back. The space returns when you empty the bin. System and program files can\'t be deleted here, for your safety.'}"/>
+                </DockPanel>
+                <DataGrid x:Name="FilesGrid">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="{ui:T 'الاسم', 'Name'}" Width="2*" SortMemberPath="Name">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate><TextBlock Text="{Binding Name}" Style="{StaticResource PathText}" Foreground="{StaticResource TextBrush}" FontSize="13.5" ToolTip="{Binding Name}"/></DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="{ui:T 'المكان', 'Location'}" Width="3*" SortMemberPath="Folder">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate><TextBlock Text="{Binding Folder}" Style="{StaticResource PathText}" ToolTip="{Binding Folder}"/></DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="{ui:T 'الحجم', 'Size'}" Binding="{Binding SizeText}" SortMemberPath="Size" Width="90"/>
+                        <DataGridTextColumn Header="{ui:T 'آخر استخدام', 'Last used'}" Binding="{Binding TouchedText}" SortMemberPath="Touched" Width="110"/>
+                        <DataGridTemplateColumn Header="" Width="190">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="{ui:T 'مكانه', 'Location'}" Style="{StaticResource GhostButton}" Click="ShowFile_Click"/>
+                                        <Button Content="{ui:T 'للسلة', 'Recycle'}" Style="{StaticResource GhostButton}" Foreground="{StaticResource RiskyBrush}" Click="RecycleFile_Click"
+                                                IsEnabled="{Binding CanDelete}" ToolTip="{Binding ProtectedReason}" ToolTipService.ShowOnDisabled="True"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

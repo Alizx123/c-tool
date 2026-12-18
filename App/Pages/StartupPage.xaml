@@ -1,0 +1,53 @@
+<UserControl x:Class="CTool.Pages.StartupPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:CTool.Ui">
+    <Grid Margin="34,30,34,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+        </Grid.RowDefinitions>
+        <TextBlock Text="{ui:T 'بيفتح مع الويندوز', 'Startup apps'}" Style="{StaticResource H1}"/>
+        <TextBlock Grid.Row="1" Style="{StaticResource Sub}" Margin="0,0,0,16"
+                   Text="{ui:T 'البرامج دي بتفتح لوحدها كل ما تشغّل الجهاز. كل واحد بياخد رامات ويبطّأ الفتح. لما تقفل برنامج هنا، البرنامج نفسه بيفضل متسطب وتقدر تفتحه عادي، هو بس مش هيفتح لوحده. وتقدر ترجّعه في أي وقت. نفس الطريقة اللي في Task Manager.', 'These programs open by themselves every time you start the PC. Each one uses memory and slows down startup. Turning one off here keeps it installed and you can still open it normally; it just won\'t start by itself. You can turn it back on anytime. This is the same switch Task Manager uses.'}"/>
+        <DockPanel Grid.Row="2" Margin="0,0,0,12" LastChildFill="False">
+            <TextBlock DockPanel.Dock="Left" x:Name="CountText" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+            <Button DockPanel.Dock="Right" Content="{ui:T 'حدّث القايمة', 'Refresh'}" Click="Refresh_Click"/>
+        </DockPanel>
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="List" Margin="0,0,6,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding Enabled, Mode=OneWay}" Click="Toggle_Click" ToolTip="{ui:T 'شغّل أو اقفل', 'Turn on or off'}"/>
+                                <StackPanel Grid.Column="1" Margin="14,0,12,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource LtrText}" FontSize="15" FontWeight="SemiBold"/>
+                                        <Border BorderBrush="{StaticResource CarefulBrush}" BorderThickness="1" CornerRadius="10" Padding="9,1" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                Visibility="{Binding KeepAdvised, Converter={StaticResource BoolVis}}"
+                                                ToolTip="{ui:T 'ده غالباً برنامج حماية أو صوت أو تاتش باد. الأحسن تسيبه شغال.', 'This is usually security, sound or touchpad software. Better leave it on.'}">
+                                            <TextBlock Text="{ui:T 'يفضّل تسيبه', 'Better keep'}" Foreground="{StaticResource CarefulBrush}" FontSize="12"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Command}" Style="{StaticResource PathText}" ToolTip="{Binding Command}" Margin="0,3,0,0"/>
+                                    <TextBlock Style="{StaticResource Sub}" FontSize="12.5" Margin="0,3,0,0">
+                                        <Run Text="{Binding StateText, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding Where, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                                <Button Grid.Column="2" Content="{ui:T 'مكانه', 'Location'}" Style="{StaticResource GhostButton}" Click="Show_Click" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

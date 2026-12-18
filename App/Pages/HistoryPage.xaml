@@ -1,0 +1,98 @@
+﻿<UserControl x:Class="CTool.Pages.HistoryPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:CTool.Ui">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="34,30,40,24">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{ui:T 'افتح ملف السجل الكامل', 'Open full log file'}" Click="OpenLog_Click" VerticalAlignment="Center"/>
+                <TextBlock Text="{ui:T 'السجل', 'History'}" Style="{StaticResource H1}"/>
+            </DockPanel>
+            <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,18" Text="{ui:T 'كل اللي البرنامج عمله: كام وفّرت، وإيه الإعدادات اللي اتغيرت، وتقدر ترجّع أي إعداد لحالته.', 'Everything C Tool did: how much you freed and which settings changed. You can put any setting back.'}"/>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{ui:T 'وفّرت من الأول', 'Freed so far'}" Style="{StaticResource Sub}"/>
+                        <TextBlock x:Name="TotalText" FontSize="26" FontWeight="Bold" Foreground="{StaticResource SafeBrush}" FlowDirection="LeftToRight" HorizontalAlignment="{DynamicResource LtrAlign}"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{ui:T 'عدد مرات التنضيف', 'Cleanups'}" Style="{StaticResource Sub}"/>
+                        <TextBlock x:Name="CountText" FontSize="26" FontWeight="Bold"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="4" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{ui:T 'أكبر تنضيف', 'Biggest cleanup'}" Style="{StaticResource Sub}"/>
+                        <TextBlock x:Name="BestText" FontSize="26" FontWeight="Bold" FlowDirection="LeftToRight" HorizontalAlignment="{DynamicResource LtrAlign}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="{ui:T 'المساحة الفاضية مع الوقت', 'Free space over time'}" Style="{StaticResource H2}"/>
+                    <ui:HistoryChart x:Name="Chart" Height="200" Margin="0,12,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="{ui:T 'التغييرات اللي تقدر ترجّعها', 'Changes you can undo'}" Style="{StaticResource H2}"/>
+                    <TextBlock x:Name="NoChanges" Text="{ui:T 'لسه ما غيرتش أي إعداد ولا نقلت أي فولدر.', 'You haven\'t changed any setting or moved any folder yet.'}" Style="{StaticResource Sub}" Margin="0,8,0,0"/>
+                    <ItemsControl x:Name="Changes" Margin="0,6,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="130"/>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding TimeText}" Style="{StaticResource Sub}" VerticalAlignment="Center" FlowDirection="LeftToRight" HorizontalAlignment="{DynamicResource LtrAlign}"/>
+                                    <StackPanel Grid.Column="1" Margin="12,0">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Sub}" FontSize="12.5"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Content="{ui:T 'رجّعه زي ما كان', 'Undo'}" Click="Undo_Click" VerticalAlignment="Center"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="{ui:T 'آخر عمليات التنضيف', 'Recent cleanups'}" Style="{StaticResource H2}"/>
+                    <TextBlock x:Name="NoRuns" Text="{ui:T 'لسه ما نضفتش بالبرنامج ده.', 'You haven\'t cleaned with C Tool yet.'}" Style="{StaticResource Sub}" Margin="0,8,0,0"/>
+                    <ItemsControl x:Name="Runs" Margin="0,6,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="130"/>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding TimeText}" Style="{StaticResource Sub}" FlowDirection="LeftToRight" HorizontalAlignment="{DynamicResource LtrAlign}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding SourceText}" Margin="12,0"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding FreedText}" FontWeight="SemiBold" Foreground="{StaticResource SafeBrush}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

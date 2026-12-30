@@ -46,6 +46,12 @@ public static class Snapshot
                 continue;
             }
             Render(w, Path.Combine(dir, key + ".png"));
+            if (key == "leftovers" && w.Page(key) is LeftoversPage left)
+            {
+                left.ShowCacheTab();
+                await Task.Delay(3000);
+                Render(w, Path.Combine(dir, "leftovers-cache.png"));
+            }
             if (key == "home")
             {
                 MainWindow.ShowToast(L.T($"خلصنا! اتوفر {Fs.Format(1095216660)} على قرص C", $"Done! Freed {Fs.Format(1095216660)} on drive C"));

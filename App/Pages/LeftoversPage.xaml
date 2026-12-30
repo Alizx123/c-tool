@@ -13,10 +13,11 @@
         </Grid.RowDefinitions>
         <TextBlock Text="{ui:T 'البواقي', 'Leftovers'}" Style="{StaticResource H1}"/>
         <TextBlock Grid.Row="1" Style="{StaticResource Sub}" Margin="0,0,0,14"
-                   Text="{ui:T 'حاجات خلص دورها: برامج تسطيب نزّلتها وسطبتها من زمان، وفولدرات فاضية خالص. أي حاجة هتمسحها بتروح سلة المحذوفات، فتقدر ترجّعها.', 'Things that already did their job: installers you downloaded and ran long ago, and folders with nothing inside. Anything you delete goes to the Recycle Bin, so you can get it back.'}"/>
+                   Text="{ui:T 'حاجات خلص دورها: برامج تسطيب نزّلتها وسطبتها من زمان، وفولدرات فاضية خالص، وملفات تسطيب الويندوز محتفظ بيها من غير لازمة. مفيش حاجة هنا بتتمسح نهائي، فتقدر ترجّعها.', 'Things that already did their job: installers you downloaded and ran long ago, folders with nothing inside, and setup files Windows keeps for no reason. Nothing here is deleted for good, so you can get it back.'}"/>
         <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
             <RadioButton x:Name="TabInstallers" Content="{ui:T 'برامج تسطيب قديمة', 'Old installers'}" Style="{StaticResource TabButton}" IsChecked="True" Checked="Tab_Changed"/>
             <RadioButton x:Name="TabEmpty" Content="{ui:T 'فولدرات فاضية', 'Empty folders'}" Style="{StaticResource TabButton}" Margin="6,0,0,0" Checked="Tab_Changed"/>
+            <RadioButton x:Name="TabCache" Content="{ui:T 'ملفات Windows Installer', 'Windows Installer files'}" Style="{StaticResource TabButton}" Margin="6,0,0,0" Checked="Tab_Changed"/>
         </StackPanel>
 
         <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14">
@@ -36,7 +37,8 @@
 
         <DockPanel Grid.Row="4" x:Name="ResultBar" Margin="0,0,0,10" LastChildFill="False" Visibility="Collapsed">
             <TextBlock DockPanel.Dock="Left" x:Name="SummaryText" Style="{StaticResource H2}" VerticalAlignment="Center"/>
-            <Button DockPanel.Dock="Right" Content="{ui:T 'ابعت المحدد للسلة', 'Move selected to Recycle Bin'}" Style="{StaticResource DangerButton}" Click="Delete_Click"/>
+            <Button DockPanel.Dock="Right" x:Name="DeleteBtn" Content="{ui:T 'ابعت المحدد للسلة', 'Move selected to Recycle Bin'}" Style="{StaticResource DangerButton}" Click="Delete_Click"/>
+            <ComboBox DockPanel.Dock="Right" x:Name="DriveBox" FlowDirection="LeftToRight" Width="80" Margin="0,0,8,0"/>
             <Button DockPanel.Dock="Right" Content="{ui:T 'شيل التحديد', 'Clear selection'}" Margin="0,0,8,0" Click="SelectNone_Click"/>
             <Button DockPanel.Dock="Right" Content="{ui:T 'حدد الكل', 'Select all'}" Margin="0,0,8,0" Click="SelectAll_Click"/>
         </DockPanel>

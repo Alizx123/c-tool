@@ -7,6 +7,9 @@ public class VirtualDisk : Observable
 {
     public string Name { get; init; }
     public string Path { get; init; }
+    /// <summary>The WSL distro that sees this disk, where fstrim runs.</summary>
+    public string Distro { get; init; }
+    public bool IsDocker => Distro.StartsWith("docker-desktop", StringComparison.OrdinalIgnoreCase);
     long size;
     public long Size { get => size; set { Set(ref size, value); Raise(nameof(SizeText)); } }
     public string SizeText => Fs.Format(Size);
@@ -22,33 +25,65 @@ public static class VirtualDisks
     {
         var list = new List<VirtualDisk>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        void Add(string name, string path)
+        void Add(string name, string path, string distro)
         {
             if (!File.Exists(path) || !seen.Add(path)) return;
-            list.Add(new VirtualDisk { Name = name, Path = path, Size = new FileInfo(path).Length });
+            list.Add(new VirtualDisk { Name = name, Path = path, Distro = distro, Size = new FileInfo(path).Length });
         }
         using (var lxss = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Lxss"))
             foreach (var id in lxss?.GetSubKeyNames() ?? [])
             {
                 using var k = lxss.OpenSubKey(id);
                 var basePath = (k?.GetValue("BasePath") as string)?.Replace(@"\\?\", "");
-                if (basePath != null) Add("WSL: " + (k.GetValue("DistributionName") as string ?? id), System.IO.Path.Combine(basePath, "ext4.vhdx"));
+                var distro = k?.GetValue("DistributionName") as string;
+                if (basePath != null && distro != null) Add("WSL: " + distro, System.IO.Path.Combine(basePath, k.GetValue("VhdFileName") as string ?? "ext4.vhdx"), distro);
             }
         var docker = System.IO.Path.Combine(Fs.Local, "Docker", "wsl");
-        Add("Docker", System.IO.Path.Combine(docker, "disk", "docker_data.vhdx"));
-        Add("Docker", System.IO.Path.Combine(docker, "data", "ext4.vhdx"));
-        Add("Docker", System.IO.Path.Combine(docker, "main", "ext4.vhdx"));
+        Add("Docker", System.IO.Path.Combine(docker, "disk", "docker_data.vhdx"), "docker-desktop");
+        Add("Docker", System.IO.Path.Combine(docker, "data", "ext4.vhdx"), "docker-desktop");
+        Add("Docker", System.IO.Path.Combine(docker, "main", "ext4.vhdx"), "docker-desktop");
         return list.Where(d => d.Path.StartsWith(@"C:\", StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
     public static bool DockerRunning => Process.GetProcessesByName("Docker Desktop").Length > 0 || Process.GetProcessesByName("com.docker.backend").Length > 0;
 
-    /// <summary>Shuts WSL down, then lets diskpart compact the file. Needs admin. Returns the bytes given back.</summary>
+    /// <summary>
+    /// Linux marks deleted space as free only inside the disk file. fstrim tells the file too; without it compacting finds little to give back.
+    /// Goes over every mounted ext4 disk; read-only ones refuse, which is fine. Best effort: compacting is still worth doing after a failure.
+    /// </summary>
+    static async Task TrimAsync(string distro)
+    {
+        // --exec skips the distro's shell, and there are no double quotes or $ inside, so nothing gets rewritten on the way.
+        var (code, output) = await Shell.Run("wsl.exe", $"-d \"{distro}\" -u root --exec sh -c \"grep ' ext4 ' /proc/mounts | cut -d' ' -f2 | sort -u | xargs -n1 fstrim -v\"");
+        Store.Log($"fstrim in {distro} (exit {code}): {output.Replace("\0", "")}");
+    }
+
+    /// <summary>Asks Docker Desktop to stop (its own command, version 4.37 and later) and waits for it.</summary>
+    static async Task<bool> StopDockerAsync()
+    {
+        await Shell.Run("docker.exe", "desktop stop");
+        for (int i = 0; i < 20 && DockerRunning; i++) await Task.Delay(1000);
+        return !DockerRunning;
+    }
+
+    /// <summary>Trims free space inside Linux, shuts WSL down, then lets diskpart compact the file. Needs admin. Returns the bytes given back.</summary>
     public static async Task<long> CompactAsync(VirtualDisk d, Action<string> progress)
     {
         if (!Shell.IsAdmin) throw new Exception(L.T("ضغط القرص محتاج البرنامج يشتغل كـ Admin.", "Compacting needs C Tool to run as administrator."));
-        if (DockerRunning) throw new Exception(L.T("اقفل Docker Desktop الأول (من الأيقونة اللي جنب الساعة ← Quit).", "Quit Docker Desktop first (tray icon > Quit)."));
+        if (!d.IsDocker && DockerRunning) throw new Exception(L.T("اقفل Docker Desktop الأول (من الأيقونة اللي جنب الساعة ← Quit).", "Quit Docker Desktop first (tray icon > Quit)."));
         long before = new FileInfo(d.Path).Length;
+        // Docker's data disk is only mounted while Docker runs, so it has to be trimmed before stopping it.
+        if (!d.IsDocker || DockerRunning)
+        {
+            progress(L.T("بنعلّم على المساحة الفاضية جوه لينكس...", "Marking free space inside Linux..."));
+            await TrimAsync(d.Distro);
+        }
+        if (d.IsDocker && DockerRunning)
+        {
+            progress(L.T("بنقفل Docker Desktop...", "Stopping Docker Desktop..."));
+            if (!await StopDockerAsync())
+                throw new Exception(L.T("جهّزنا القرص، بس Docker Desktop ما قفلش لوحده. اقفله من الأيقونة اللي جنب الساعة (Quit) ودوس «اضغطه» تاني.", "The disk is ready, but Docker Desktop didn't stop by itself. Quit it from its tray icon and press Compact again."));
+        }
         progress(L.T("بنقفل WSL...", "Shutting down WSL..."));
         await Shell.Run("wsl.exe", "--shutdown");
         await Task.Delay(3000);

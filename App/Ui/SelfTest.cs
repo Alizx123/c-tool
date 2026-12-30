@@ -46,7 +46,7 @@ public static class SelfTest
         // node_modules finder: finds the outer one, never the nested one.
         var proj = Directory.CreateDirectory(Path.Combine(root, "projects", "app", "node_modules", "pkg", "node_modules")).FullName;
         File.WriteAllBytes(Path.Combine(proj, "x.js"), new byte[1000]);
-        var nm = await Finders.FindNodeModulesAsync(Path.Combine(root, "projects"), new ScanProgress(), CancellationToken.None);
+        var nm = await Finders.FindBuildFoldersAsync(Path.Combine(root, "projects"), new ScanProgress(), CancellationToken.None);
         Check("node_modules found once (outer only)", nm.Count == 1 && nm[0].Size == 1000);
 
         // Disk scanner on the scratch tree.
@@ -117,6 +117,87 @@ public static class SelfTest
         await Games.MoveBackAsync(game, _ => { });
         Check("game: back as a real folder", !Fs.IsLink(new DirectoryInfo(game)) && Fs.DirBytes(game) == 10000 && !Directory.Exists(Path.Combine(shelf, "MyGame")));
 
+        // A game move cut off at every step (power cut, closed app): the next start must leave one complete game and no half copy.
+        GameJournal.Dir = Path.Combine(root, "journal");
+        Check("interrupted: nothing to do without a journal", GameJournal.Recover() == null);
+        int cut = 0;
+        (string Source, string Target) Cut() { cut++; return (Path.Combine(root, "cut" + cut, "Game"), Path.Combine(root, "cut" + cut, "shelf", "Game")); }
+        void Files(string at, params int[] sizes)
+        {
+            Directory.CreateDirectory(at);
+            for (int i = 0; i < sizes.Length; i++) File.WriteAllBytes(Path.Combine(at, i + ".pak"), new byte[sizes[i]]);
+        }
+        void Link(string at, string to) => Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{at}\" \"{to}\"") { CreateNoWindow = true, UseShellExecute = false })!.WaitForExit();
+        bool Whole(string at, bool link) => Directory.Exists(at) && Fs.IsLink(new DirectoryInfo(at)) == link && File.Exists(Path.Combine(at, "0.pak")) && File.Exists(Path.Combine(at, "1.pak"));
+        void Journal(string kind, (string Source, string Target) g) => GameJournal.Write(new GameMove(kind, "Game", g.Source, g.Target, 5000, false));
+
+        var g = Cut(); Files(GameMove.OldOf(g.Source), 2000, 3000); Files(g.Target, 2000); Journal("move", g);
+        using (GameJournal.TryLock())
+            Check("interrupted: left alone while another window works", GameJournal.Recover() == null && Directory.Exists(GameMove.OldOf(g.Source)));
+        GameJournal.Recover();
+        Check("interrupted: half copied goes back to C", Whole(g.Source, false) && !Directory.Exists(g.Target) && !Directory.Exists(GameMove.OldOf(g.Source)) && GameJournal.Read() == null);
+
+        g = Cut(); Files(GameMove.OldOf(g.Source), 2000); Files(g.Target, 2000, 3000); Link(g.Source, g.Target); Journal("move", g);
+        GameJournal.Recover();
+        Check("interrupted: half deleted old copy gets finished", Whole(g.Source, true) && !Directory.Exists(GameMove.OldOf(g.Source)) && GameJournal.Read() == null);
+
+        g = Cut(); Files(GameMove.OldOf(g.Source), 2000, 3000); Files(g.Target, 2000); Link(g.Source, g.Target); Journal("move", g);
+        GameJournal.Recover();
+        Check("interrupted: bad copy never replaces a good original", Whole(g.Source, false));
+
+        g = Cut(); Files(GameMove.OldOf(g.Source), 2000, 3000); Files(g.Source, 10); Journal("move", g);
+        GameJournal.Recover();
+        Check("interrupted: files at the old place are never deleted", File.Exists(Path.Combine(g.Source, "0.pak")) && Fs.DirBytes(GameMove.OldOf(g.Source)) == 5000);
+
+        g = Cut(); Files(g.Target, 2000, 3000); Link(g.Source, g.Target); Files(GameMove.BackOf(g.Source), 2000); Journal("back", g);
+        GameJournal.Recover();
+        Check("interrupted back: half copy dropped, game still runs", Whole(g.Source, true) && !Directory.Exists(GameMove.BackOf(g.Source)));
+
+        g = Cut(); Files(g.Target, 2000, 3000); Files(GameMove.BackOf(g.Source), 2000, 3000); Journal("back", g);
+        GameJournal.Recover();
+        Check("interrupted back: swap gets finished", Whole(g.Source, false) && !Directory.Exists(g.Target) && !Directory.Exists(GameMove.BackOf(g.Source)));
+
+        g = Cut(); Files(g.Target, 2000, 3000); Files(g.Source, 2000); Journal("back", g);
+        GameJournal.Recover();
+        Check("interrupted back: other copy kept when C is incomplete", Whole(g.Target, false));
+
+        // Build folders: only next to the project file that makes them, never committed files or saved data.
+        var code = Path.Combine(root, "code");
+        void Put(string file) { var f = Path.Combine(code, file); Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, "x"); }
+        foreach (var f in new[] { @"net\a.csproj", @"net\bin\a.dll", @"net\obj\a.obj", @"data\b.csproj", @"data\bin\Debug\app.db", @"rust\Cargo.toml", @"rust\target\x", @"photos\bin\x", @"photos\target\x",
+                                  @"web\package.json", @"web\.next\x", @"py\requirements.txt", @"py\.venv\pyvenv.cfg", @"py2\.venv\pyvenv.cfg", @"repo\c.csproj", @"repo\bin\tool.exe", @"repo\obj\x" }) Put(f);
+        var repo = Path.Combine(code, "repo");
+        await Shell.Run("git.exe", $"-C \"{repo}\" init -q");
+        await Shell.Run("git.exe", $"-C \"{repo}\" add -f bin");
+        var build = (await Finders.FindBuildFoldersAsync(code, new ScanProgress(), CancellationToken.None)).Select(b => Path.GetRelativePath(code, b.Path)).ToHashSet();
+        Check("build: .NET, Rust, Next and Python found", new[] { @"net\bin", @"net\obj", @"rust\target", @"web\.next", @"py\.venv" }.All(build.Contains));
+        Check("build: no project file, not listed", !build.Contains(@"photos\bin") && !build.Contains(@"photos\target"));
+        Check("build: bin with a database not listed", !build.Contains(@"data\bin"));
+        Check("build: venv without a package list not listed", !build.Contains(@"py2\.venv"));
+        Check("build: committed folder not listed, ignored one is", !build.Contains(@"repo\bin") && build.Contains(@"repo\obj"));
+
+        Check("protected: old Windows on another drive", Protection.Reason(@"D:\Windows\x.dll") != null);
+
+        // Old installers: an unpacked program in Downloads is not a pile of installers.
+        var dl = Path.Combine(root, "downloads");
+        foreach (var f in new[] { @"setup.exe", @"old\setup2.msi", @"cmder\Cmder.exe", @"cmder\vendor\git\lib.dll" }) { var p = Path.Combine(dl, f); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, "x"); }
+        var setups = Leftovers.FindInstallers(-1, (dl, true)).Select(i => i.Name).ToHashSet();
+        Check("installers: portable program left out", setups.SetEquals(new[] { "setup.exe", "setup2.msi" }));
+
+        // Windows Installer backup: files go back, and one that already exists there is never overwritten.
+        var backup = Directory.CreateDirectory(Path.Combine(root, "msi-backup")).FullName;
+        var msi = Directory.CreateDirectory(Path.Combine(root, "msi")).FullName;
+        File.WriteAllText(Path.Combine(backup, "a.msi"), "backup"); File.WriteAllText(Path.Combine(backup, "b.msi"), "backup"); File.WriteAllText(Path.Combine(msi, "b.msi"), "current");
+        Check("installer restore: one back, existing one kept", InstallerCache.Restore(backup, msi) == 1 && File.Exists(Path.Combine(msi, "a.msi")) && File.ReadAllText(Path.Combine(msi, "b.msi")) == "current" && Directory.Exists(backup));
+
+        if (Shell.IsAdmin) // the backup folder only lets administrators in
+        {
+            File.Delete(Path.Combine(msi, "b.msi"));
+            var (moved, bytes, folder) = InstallerCache.MoveAway(new[] { new LeftoverItem { Path = Path.Combine(msi, "a.msi"), Size = 6 } }, root, _ => { }, record: false);
+            Check("installer move: file is in the backup", moved == 1 && bytes == 6 && !File.Exists(Path.Combine(msi, "a.msi")) && File.Exists(Path.Combine(folder, "a.msi")));
+            Check("installer move: and comes back", InstallerCache.Restore(folder, msi) == 0 && File.Exists(Path.Combine(msi, "a.msi")) && !Directory.Exists(folder));
+        }
+
         Fs.DeleteTree(root);
         Check("scratch cleaned up", !Directory.Exists(root));
 
@@ -128,6 +209,17 @@ public static class SelfTest
         var games = Games.Find();
         var disks = VirtualDisks.Find();
         report.Add($"INFO  real PC: {installers.Count} old installers ({Fs.Format(installers.Sum(i => i.Size))}), {emptyDirs.Count} empty folders, {startup.Count} startup entries, {games.Count} games on C, {disks.Count} WSL/Docker disks, {sw.ElapsedMilliseconds} ms");
+        try
+        {
+            var used = InstallerCache.InUse();
+            var unused = InstallerCache.FindUnused();
+            var sample = Directory.GetFiles(InstallerCache.Dir, "*.msi").FirstOrDefault();
+            if (sample != null) Check("installer label can be read", InstallerCache.Label(sample).Subject?.Length > 0);
+            report.Add($"INFO  Windows Installer: {Directory.GetFiles(InstallerCache.Dir, "*.ms?").Length} msi/msp files in the folder, sample label: {InstallerCache.Label(sample)}");
+            report.Add($"INFO  Windows Installer: {used.Count} files in use ({used.Count(u => File.Exists(Path.Combine(InstallerCache.Dir, u)))} present), {unused.Count} unused ({Fs.Format(unused.Sum(u => u.Size))})");
+            report.AddRange(unused.Take(20).Select(u => $"INFO    unused: {Path.GetFileName(u.Path)} {u.Name} {u.SizeText}"));
+        }
+        catch (Exception ex) { report.Add("INFO  Windows Installer: " + ex.Message); }
         report.AddRange(games.Select(g => $"INFO    game: {g.Launcher} {g.Name} {Fs.Format(g.Size)}"));
         report.AddRange(disks.Select(d => $"INFO    disk: {d.Name} {d.SizeText}"));
         report.AddRange(emptyDirs.Take(15).Select(e => "INFO    empty: " + e.Path));

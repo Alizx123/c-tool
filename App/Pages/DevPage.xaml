@@ -17,9 +17,9 @@
             <ui:CleanList x:Name="Caches"/>
             <TextBlock x:Name="NoCaches" Style="{StaticResource Sub}" Text="{ui:T 'ما لقيناش كاش لأدوات برمجة على الجهاز ده.', 'No developer tool caches found on this PC.'}" Visibility="Collapsed" Margin="0,0,0,12"/>
 
-            <TextBlock Text="{ui:T 'فولدرات node_modules', 'node_modules folders'}" Style="{StaticResource H2}" Margin="0,18,0,4"/>
+            <TextBlock Text="{ui:T 'فولدرات البناء والمكتبات', 'Build and package folders'}" Style="{StaticResource H2}" Margin="0,18,0,4"/>
             <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,12"
-                       Text="{ui:T 'كل مشروع JavaScript فيه فولدر node_modules ممكن يبقى مئات الميجات. المشاريع القديمة اللي مش بتشتغل عليها مالهاش لازمة تحتفظ بيه، ولو احتجته تاني تكتب npm install بس. الفولدر ده بس اللي بيتمسح، والكود بتاعك مش بيتلمس.', 'Every JavaScript project has a node_modules folder that can reach hundreds of megabytes. Old projects you no longer work on don\'t need it; if you need it again, just run npm install. Only that folder is deleted, your code is never touched.'}"/>
+                       Text="{ui:T 'المشاريع القديمة بتسيب وراها فولدرات كبيرة الأدوات بتعملها تاني لوحدها: node_modules و.next و.nuxt (JavaScript)، وbin وobj‏ (.NET)، وtarget‏ (Rust وMaven)، وbuild و.gradle‏ (Gradle)، و.venv‏ (Python). بنعرض الفولدر بس لو ملف المشروع بتاعه جنبه ومفيش فيه حاجة محفوظة في git، والكود بتاعك مش بيتلمس.', 'Old projects leave big folders behind that their tools can make again: node_modules, .next and .nuxt (JavaScript), bin and obj (.NET), target (Rust and Maven), build and .gradle (Gradle), and .venv (Python). A folder is listed only when its project file sits next to it and nothing in it is saved in git. Your code is never touched.'}"/>
             <Border Style="{StaticResource Card}" Padding="14">
                 <StackPanel>
                     <DockPanel>
@@ -50,7 +50,12 @@
                                 </Grid.ColumnDefinitions>
                                 <CheckBox IsChecked="{Binding IsChecked}"/>
                                 <StackPanel Grid.Column="1" Margin="12,0">
-                                    <TextBlock Text="{Binding ProjectName}" FontWeight="SemiBold"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding ProjectName}" FontWeight="SemiBold"/>
+                                        <Border BorderBrush="{StaticResource LineHoverBrush}" BorderThickness="1" CornerRadius="10" Padding="9,1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Kind}" FlowDirection="LeftToRight" Foreground="{StaticResource SubBrush}" FontSize="12"/>
+                                        </Border>
+                                    </StackPanel>
                                     <TextBlock Text="{Binding Project}" Style="{StaticResource PathText}"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="{Binding AgeText}" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="12,0"/>

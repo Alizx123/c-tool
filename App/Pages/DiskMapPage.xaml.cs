@@ -15,6 +15,7 @@ public record ChildRow(string Name, string Path, long Size, double Percent, DirN
 public partial class DiskMapPage : UserControl, IPage
 {
     static string FilesLabel => L.T("ملفات جوه الفولدر ده", "Files in this folder");
+    static string GrowthNeedsDrive => L.T("افحص قرص كامل عشان نقارنه بالفحص اللي قبله.", "Scan a whole drive to compare it with its last scan.");
     static readonly int[] FilterDays = { 0, 180, 365, 730 };
     DirNode current;
     ObservableCollection<FileEntry> largest;
@@ -26,6 +27,9 @@ public partial class DiskMapPage : UserControl, IPage
         AgeFilter.ItemsSource = new[] { L.T("كل الملفات", "All files"), L.T("ما اتلمستش من 6 شهور", "Unused for 6 months"),
                                         L.T("ما اتلمستش من سنة", "Unused for a year"), L.T("ما اتلمستش من سنتين", "Unused for 2 years") };
         AgeFilter.SelectedIndex = 0;
+        DriveBox.ItemsSource = DriveInfo.GetDrives().Where(d => d.DriveType is DriveType.Fixed or DriveType.Removable && d.IsReady).Select(d => d.Name[..2]).ToList();
+        DriveBox.SelectedItem = "C:";
+        GrowthHeader.Text = GrowthNeedsDrive;
         Map.BlockClicked += tag => { if (tag is DirNode d && d.Size > 0) ShowNode(d); };
     }
 
@@ -33,7 +37,7 @@ public partial class DiskMapPage : UserControl, IPage
 
     public void ShowFilesTab() => FilesTab.IsChecked = true;
 
-    async void Scan_Click(object sender, RoutedEventArgs e) => await ScanAsync(@"C:\");
+    async void Scan_Click(object sender, RoutedEventArgs e) => await ScanAsync((DriveBox.SelectedItem as string ?? "C:") + "\\");
 
     public async Task ScanAsync(string root)
     {
@@ -41,7 +45,8 @@ public partial class DiskMapPage : UserControl, IPage
         var progress = new ScanProgress();
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         timer.Tick += (_, _) => ProgressText.Text = L.T($"اتفحص {progress.Files:N0} ملف ({Fs.Format(progress.Bytes)})   {progress.Current}", $"Scanned {progress.Files:N0} files ({Fs.Format(progress.Bytes)})   {progress.Current}");
-        ScanBtn.IsEnabled = false;
+        ScanBtn.IsEnabled = DriveBox.IsEnabled = false;
+        if (root.Length <= 3) DriveBox.SelectedItem = root[..2].ToUpperInvariant();
         CancelBtn.Visibility = Visibility.Visible;
         EmptyText.Text = L.T("بنفحص... ممكن تفضل في البرنامج وتشوف صفحات تانية.", "Scanning... feel free to look at other pages meanwhile.");
         timer.Start();
@@ -55,19 +60,20 @@ public partial class DiskMapPage : UserControl, IPage
             EmptyText.Visibility = Visibility.Collapsed;
             PathBar.Visibility = Visibility.Visible;
             ShowNode(tree);
-            if (root.TrimEnd('\\').Equals("C:", StringComparison.OrdinalIgnoreCase)) ShowGrowth(tree);
+            // A USB stick's letter can be a different stick tomorrow, so only fixed drives are compared.
+            if (root.Length <= 3 && new DriveInfo(root).DriveType == DriveType.Fixed) ShowGrowth(tree, root);
+            else { GrowthHeader.Text = GrowthNeedsDrive; GrowthGrid.ItemsSource = null; }
             Tab_Changed(null, null);
         }
         catch (OperationCanceledException)
         {
             ProgressText.Text = L.T("الفحص اتوقف.", "Scan stopped.");
-            EmptyText.Text = L.T("الفحص اتوقف. دوس «افحص قرص C» تاني وقت ما تحب.", "Scan stopped. Press Scan drive C again whenever you like.");
+            EmptyText.Text = L.T("الفحص اتوقف. دوس «افحص» تاني وقت ما تحب.", "Scan stopped. Press Scan again whenever you like.");
         }
         finally
         {
             timer.Stop();
-            ScanBtn.IsEnabled = true;
-            ScanBtn.Content = L.T("افحص تاني", "Scan again");
+            ScanBtn.IsEnabled = DriveBox.IsEnabled = true;
             CancelBtn.Visibility = Visibility.Collapsed;
         }
     }
@@ -126,12 +132,12 @@ public partial class DiskMapPage : UserControl, IPage
         GrowthView.Visibility = GrowthTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>Compares this scan of C with the last one, then remembers this one for next time.</summary>
-    void ShowGrowth(DirNode tree)
+    /// <summary>Compares this scan of a drive with the last one, then remembers this one for next time.</summary>
+    void ShowGrowth(DirNode tree, string drive)
     {
         var now = ScanHistory.Flatten(tree);
-        var prev = ScanHistory.Previous(Shell.IsAdmin);
-        ScanHistory.Save(now, Shell.IsAdmin);
+        var prev = ScanHistory.Previous(drive, Shell.IsAdmin);
+        ScanHistory.Save(drive, now, Shell.IsAdmin);
         if (prev == null)
         {
             GrowthHeader.Text = L.T("دي أول مرة تفحص القرص. افحص تاني بعد كام يوم، وهنا هتلاقي الفولدرات اللي كبرت من ساعتها.",

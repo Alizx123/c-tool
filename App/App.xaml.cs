@@ -98,6 +98,9 @@ public partial class App : Application
 
         ShowWhatsNew();
 
+        try { if (await Task.Run(GameJournal.Recover) is { } repaired) Dialog.Info(L.T("نقل لعبة ما كملش", "A game move was interrupted"), repaired, Risk.Careful); }
+        catch (Exception ex) { Store.Log("Game move repair failed: " + ex); }
+
         if (Updates.Installed && Store.Config.CheckUpdates)
         {
             try { if (await Updates.CheckAsync() != null) window.ShowUpdateBadge(); }

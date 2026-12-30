@@ -2,6 +2,24 @@
 
 Each version has an English and an Arabic list. C Tool shows them once after an update, and the release page uses them as notes.
 
+## 2.5.0
+
+**English**
+- Moving a game is now safe against power cuts: if it stops halfway, C Tool finishes it or puts the game back the next time it opens. It also warns you before closing in the middle of any work.
+- Leftovers has a new tab for setup files in C:\Windows\Installer that no installed program uses. They move to another drive, and History can bring them back.
+- Developer tools also finds .next, .nuxt, bin, obj, target, build, .gradle and .venv folders, not only node_modules. Folders with files saved in git are left out.
+- Compacting WSL and Docker disks now marks the free space inside Linux first (fstrim), so much more space can come back.
+- Disk map can scan any drive, and "What grew" works for each one.
+- Old installers no longer lists the exe files of portable programs that live in Downloads.
+
+**العربي**
+- نقل الألعاب بقى آمن لو النور قطع: لو وقف في النص، البرنامج بيكمّله أو بيرجّع اللعبة أول ما يفتح. وبيحذّرك لو جيت تقفله وهو شغال في أي حاجة.
+- تاب جديد في البواقي لملفات التسطيب اللي في C:\Windows\Installer ومفيش برنامج متسطب بيستخدمها. بتتنقل لقرص تاني، وترجع من السجل.
+- أدوات البرمجة بقت تلاقي كمان .next و.nuxt وbin وobj وtarget وbuild و.gradle و.venv، مش node_modules بس. أي فولدر فيه ملفات محفوظة في git مش بيظهر.
+- ضغط أقراص WSL وDocker بقى يعلّم على المساحة الفاضية جوه لينكس الأول (fstrim)، فممكن ترجع مساحة أكبر بكتير.
+- خريطة القرص بقت تفحص أي قرص، و«إيه اللي كبر» شغال لكل واحد فيهم.
+- برامج التسطيب القديمة ما بقتش تعرض ملفات exe بتاعة البرامج المحمولة اللي في التنزيلات.
+
 ## 2.4.0
 
 **English**

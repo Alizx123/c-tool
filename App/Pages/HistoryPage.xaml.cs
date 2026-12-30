@@ -14,7 +14,7 @@ public record ChangeRow(ChangeRecord Change)
     };
     public string TimeText => Change.Time.ToString("yyyy/MM/dd HH:mm");
     public string Name => Change.Name;
-    public string Description => Change.Kind is "folder" or "game"
+    public string Description => Change.Kind is "folder" or "game" or "installer"
         ? L.T($"اتنقل من {Change.From} لـ {Change.To}", $"Moved from {Change.From} to {Change.To}")
         : L.T($"اتغير من «{Word(Change.From)}» لـ «{Word(Change.To)}»", $"Changed from \"{Word(Change.From)}\" to \"{Word(Change.To)}\"");
 }
@@ -64,6 +64,14 @@ public partial class HistoryPage : UserControl, IPage
             if (!Dialog.Confirm(L.T($"نرجّع {c.Name} لـ C؟", $"Move {c.Name} back to C?"), L.T($"هتتنسخ من {c.To}\nلـ {c.From}\nاقفل اللعبة والـ Launcher الأول.", $"It is copied from {c.To}\nto {c.From}\nClose the game and its launcher first."), Risk.Careful)) return;
             try { MainWindow.ShowToast(await MainWindow.BusyAsync(L.T("بنرجّع ", "Moving back ") + c.Name, p => Games.MoveBackAsync(c.From, p))); }
             catch (Exception ex) { Dialog.Info(L.T("ما رجعتش", "Not moved back"), ex.Message, Risk.Careful); }
+        }
+        else if (c.Kind == "installer")
+        {
+            if (!Directory.Exists(c.To)) { Dialog.Info(L.T("مش موجودين", "Not there"), L.T($"الفولدر {c.To} مش موجود. يا إما رجعوا قبل كده، يا إما اتمسح أو القرص مش متوصل.", $"{c.To} doesn't exist. The files are already back, or the folder was deleted, or the drive isn't connected.")); return; }
+            if (!Dialog.Confirm(L.T("نرجّع الملفات؟", "Put the files back?"), L.T($"هيرجعوا من {c.To}\nلـ {c.From}", $"They move from {c.To}\nto {c.From}"))) return;
+            int failed = await MainWindow.BusyAsync(L.T("بنرجّع...", "Moving back..."), _ => Task.Run(() => InstallerCache.Restore(c.To, c.From)));
+            if (failed == 0) MainWindow.ShowToast(L.T("الملفات رجعت مكانها", "The files are back"));
+            else Dialog.Info(L.T("مش كله رجع", "Not all restored"), L.T($"{failed} ملف ما رجعش، وهم لسه في {c.To}. التفاصيل في ملف السجل.", $"{failed} files were not restored and are still in {c.To}. Details are in the log file."), Risk.Careful);
         }
         else if (c.Kind == "folder")
         {

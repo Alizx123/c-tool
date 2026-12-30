@@ -152,6 +152,16 @@ public partial class MainWindow : Window
         (page as IPage)?.OnShown();
     }
 
+    /// <summary>Closing in the middle of a move or a cleanup leaves it half done, so ask first. (Close to tray keeps working and doesn't ask.)</summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (e.Cancel || busyDepth == 0) return;
+        e.Cancel = !Ui.Dialog.Confirm(L.T("لسه فيه شغل ما خلصش", "Work is still running"),
+            BusyTitle.Text + "\n\n" + L.T("لو قفلت دلوقتي هيقف في النص. الأحسن تستناه يخلص.", "Closing now stops it halfway. Better let it finish."),
+            Risk.Risky, yesText: L.T("اقفل برضه", "Close anyway"));
+    }
+
     /// <summary>Shows the busy overlay while work runs. The work gets a callback to show progress text.</summary>
     public static async Task<T> BusyAsync<T>(string title, Func<Action<string>, Task<T>> work)
     {

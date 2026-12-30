@@ -74,6 +74,7 @@ public sealed class Tray : IDisposable
     {
         exiting = true;
         window.Close();
+        exiting = false; // still here if the user chose to let running work finish
     }
 
     public void Dispose()

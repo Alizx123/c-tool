@@ -33,6 +33,8 @@ public class FoundFolder : Observable
     public DateTime Modified { get; init; }
     public string Project => System.IO.Path.GetDirectoryName(Path);
     public string ProjectName => System.IO.Path.GetFileName(Project);
+    /// <summary>node_modules, bin, target...: what kind of build folder this is.</summary>
+    public string Kind => System.IO.Path.GetFileName(Path);
     public string SizeText => Fs.Format(Size);
     public string ModifiedText => Modified.ToString("yyyy/MM/dd");
     public int DaysOld => (int)(DateTime.Now - Modified).TotalDays;
@@ -130,7 +132,56 @@ public static class Finders
             return groups.OrderByDescending(g => g.Wasted).ToList();
         }, ct);
 
-    public static Task<List<FoundFolder>> FindNodeModulesAsync(string root, ScanProgress progress, CancellationToken ct) =>
+    static bool Has(string dir, params string[] patterns) => patterns.Any(p => Fs.Files(dir, p).Any());
+
+    /// <summary>
+    /// True for folders a build or package tool can make again. The name alone is never enough: the project file that makes it
+    /// must sit next to it, nothing in it may be in git, and nothing in it may look like saved data.
+    /// </summary>
+    static bool IsBuildFolder(string project, DirectoryInfo d)
+    {
+        bool match = d.Name.ToLowerInvariant() switch
+        {
+            "node_modules" => true,
+            ".next" or ".nuxt" or ".svelte-kit" or ".angular" => Has(project, "package.json"),
+            "target" => Has(project, "Cargo.toml", "pom.xml"),
+            "build" or ".gradle" => Has(project, "build.gradle", "build.gradle.kts"),
+            "bin" or "obj" => Has(project, "*.csproj", "*.fsproj", "*.vbproj"),
+            // Without a list of packages the environment could not be made again.
+            ".venv" or "venv" => Has(d.FullName, "pyvenv.cfg") && Has(project, "requirements*.txt", "pyproject.toml", "Pipfile", "setup.py"),
+            _ => false,
+        };
+        if (!match || d.Name.Equals("node_modules", StringComparison.OrdinalIgnoreCase)) return match;
+        return !InGit(project, d.Name) && (!d.Name.Equals("bin", StringComparison.OrdinalIgnoreCase) || !HoldsData(d));
+    }
+
+    static readonly string[] DataExt = { ".db", ".sqlite", ".sqlite3", ".db3", ".mdf", ".ldf", ".sdf" };
+
+    /// <summary>A program run from its bin folder may keep its database there.</summary>
+    static bool HoldsData(DirectoryInfo d) =>
+        d.EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint })
+            .Any(f => DataExt.Contains(f.Extension, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>True when the folder has committed files, or when that can't be checked.</summary>
+    static bool InGit(string project, string name)
+    {
+        var top = new DirectoryInfo(project);
+        while (top != null && !Path.Exists(Path.Combine(top.FullName, ".git"))) top = top.Parent;
+        if (top == null) return false;
+        // C Tool runs as administrator: allow a repo owned by the user, and never start the helper program a repo can name in fsmonitor.
+        var (code, output) = Shell.Run("git.exe", $"-c safe.directory=* -c core.fsmonitor=false -C \"{project.TrimEnd('\\')}\" ls-files -- \"{name}\"").GetAwaiter().GetResult();
+        return code != 0 || output.Length > 0;
+    }
+
+    /// <summary>The newest change right inside the project folder: closer to "last worked on" than the folder's own date.</summary>
+    static DateTime LastTouched(string project)
+    {
+        var d = new DirectoryInfo(project);
+        try { return d.EnumerateFileSystemInfos("*", Fs.Flat).Select(e => e.LastWriteTime).Append(d.LastWriteTime).Max(); }
+        catch { return d.LastWriteTime; }
+    }
+
+    public static Task<List<FoundFolder>> FindBuildFoldersAsync(string root, ScanProgress progress, CancellationToken ct) =>
         Task.Run(() =>
         {
             var found = new List<FoundFolder>();
@@ -147,14 +198,13 @@ public static class Finders
                 foreach (var d in subs)
                 {
                     if (Fs.IsLink(d) || Store.Config.IsExcluded(d.FullName)) continue;
-                    if (d.Name.Equals("node_modules", StringComparison.OrdinalIgnoreCase))
+                    if (IsBuildFolder(dir, d))
                     {
                         var size = Fs.DirBytes(d.FullName, ct);
                         Interlocked.Add(ref progress.Bytes, size);
                         Interlocked.Increment(ref progress.Files);
-                        var projectTime = new DirectoryInfo(dir).LastWriteTime;
-                        found.Add(new FoundFolder { Path = d.FullName, Size = size, Modified = projectTime });
-                        continue; // never look inside node_modules for more node_modules
+                        if (size > 0) found.Add(new FoundFolder { Path = d.FullName, Size = size, Modified = LastTouched(dir) });
+                        continue; // never look inside one for more of them
                     }
                     if (d.Name.Equals("AppData", StringComparison.OrdinalIgnoreCase) || d.Name.StartsWith('.') || d.Name.StartsWith('$')) continue;
                     stack.Push(d.FullName);

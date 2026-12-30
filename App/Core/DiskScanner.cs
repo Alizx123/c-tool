@@ -48,14 +48,25 @@ public static class Protection
         @"C:\$Recycle.Bin\", @"C:\System Volume Information\", @"C:\Recovery\", @"C:\Boot\",
     };
 
+    static bool HasRecycleBin(string path)
+    {
+        try { return new DriveInfo(Path.GetPathRoot(path)).DriveType == DriveType.Fixed; }
+        catch { return false; }
+    }
+
     public static string Reason(string path)
     {
         if (Store.Config.IsExcluded(path))
             return L.T("الفولدر ده في قايمة «ممنوع اللمس».", "This folder is on your protected list.");
+        // Another drive may hold an old Windows: its system folders get the same protection.
+        bool onC = path.StartsWith("C:", StringComparison.OrdinalIgnoreCase);
+        if (!onC && !HasRecycleBin(path))
+            return L.T("القرص ده مالوش سلة محذوفات، فالمسح هيبقى نهائي. امسحه من الـ Explorer لو متأكد.", "This drive has no Recycle Bin, so deleting would be final. Delete it in File Explorer if you are sure.");
+        if (!onC && path.Length > 2 && path[1] == ':') path = "C" + path[1..];
         if (SystemRoots.Any(r => path.StartsWith(r, StringComparison.OrdinalIgnoreCase)))
             return L.T("ملف نظام أو برنامج متسطب. ما تمسحوش من هنا، شيل البرنامج من صفحة البرامج.", "A system or installed program file. Don't delete it here; uninstall the program from the Programs page.");
         var dir = Path.GetDirectoryName(path);
-        if (string.Equals(dir, @"C:\", StringComparison.OrdinalIgnoreCase))
+        if (onC && string.Equals(dir, @"C:\", StringComparison.OrdinalIgnoreCase))
             return L.T("ملف في أول القرص، والويندوز هو اللي بيديره (زي pagefile وhiberfil).", "A file at the root of the drive that Windows manages (like pagefile and hiberfil).");
         if (path.Contains(@"\AppData\", StringComparison.OrdinalIgnoreCase))
             return L.T("ملف بيستخدمه برنامج. نضّفه من صفحة التنضيف أو من البرنامج نفسه.", "A file a program uses. Clean it from the Clean up page or from the program itself.");

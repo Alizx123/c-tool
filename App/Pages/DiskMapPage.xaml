@@ -15,7 +15,8 @@
                    Text="{ui:T 'كل مربع حجمه على قد المساحة اللي الفولدر واخدها. دوس على أي مربع عشان تدخل جواه، وكده تلاقي بسرعة إيه اللي مالي القرص.', 'Each box is as big as the space its folder takes. Click any box to go inside it, and quickly find what fills your drive.'}"/>
 
         <DockPanel Grid.Row="2" Margin="0,0,0,12" LastChildFill="False">
-            <Button DockPanel.Dock="Left" x:Name="ScanBtn" Content="{ui:T 'افحص قرص C', 'Scan drive C'}" Style="{StaticResource PrimaryButton}" Click="Scan_Click"/>
+            <ComboBox DockPanel.Dock="Left" x:Name="DriveBox" FlowDirection="LeftToRight" Width="80" Margin="0,0,8,0" ToolTip="{ui:T 'القرص', 'Drive'}"/>
+            <Button DockPanel.Dock="Left" x:Name="ScanBtn" Content="{ui:T 'افحص', 'Scan'}" Style="{StaticResource PrimaryButton}" Click="Scan_Click"/>
             <Button DockPanel.Dock="Left" x:Name="CancelBtn" Content="{ui:T 'وقّف', 'Stop'}" Margin="8,0,0,0" Visibility="Collapsed" Click="Cancel_Click"/>
             <Border DockPanel.Dock="Right" Background="{StaticResource CardBrush}" CornerRadius="9" Padding="3">
                 <StackPanel Orientation="Horizontal">
@@ -24,7 +25,7 @@
                     <RadioButton x:Name="GrowthTab" Content="{ui:T 'إيه اللي كبر', 'What grew'}" Style="{StaticResource TabButton}" GroupName="MapTabs" Checked="Tab_Changed"/>
                 </StackPanel>
             </Border>
-            <TextBlock DockPanel.Dock="Left" x:Name="ProgressText" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="16,0,0,0" MaxWidth="520" TextTrimming="CharacterEllipsis"/>
+            <TextBlock DockPanel.Dock="Left" x:Name="ProgressText" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="16,0,0,0" MaxWidth="400" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
 
         <!-- Breadcrumb -->
@@ -42,7 +43,7 @@
         </Border>
 
         <TextBlock Grid.Row="4" x:Name="EmptyText" Style="{StaticResource Sub}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" FontSize="15"
-                   Text="{ui:T 'دوس «افحص قرص C» عشان نشوف إيه اللي واخد المساحة.&#x0a;الفحص بياخد من دقيقة لكام دقيقة، ومش بيغيّر أي حاجة.', 'Press Scan drive C to see what takes up the space.&amp;#x0a;The scan takes one to a few minutes and changes nothing.'}"/>
+                   Text="{ui:T 'اختار القرص ودوس «افحص» عشان نشوف إيه اللي واخد المساحة.&#x0a;الفحص بياخد من دقيقة لكام دقيقة، ومش بيغيّر أي حاجة.', 'Choose a drive and press Scan to see what takes up the space.&amp;#x0a;The scan takes one to a few minutes and changes nothing.'}"/>
 
         <!-- Map view -->
         <Grid Grid.Row="4" x:Name="MapView" Visibility="Collapsed">

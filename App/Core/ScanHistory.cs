@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace CTool.Core;
 
-/// <summary>One folder that grew or shrank between two scans of drive C.</summary>
+/// <summary>One folder that grew or shrank between two scans of a drive.</summary>
 public record Growth(string Path, long Before, long After)
 {
     public long Delta => After - Before;
@@ -11,7 +11,7 @@ public record Growth(string Path, long Before, long After)
     public bool Grew => Delta > 0;
 }
 
-/// <summary>Keeps folder sizes from each full scan of C so the next scan can say what grew.</summary>
+/// <summary>Keeps folder sizes from each full scan of a drive so the next scan can say what grew.</summary>
 public static class ScanHistory
 {
     public record Saved(DateTime Time, bool Admin, Dictionary<string, long> Sizes);
@@ -19,7 +19,8 @@ public static class ScanHistory
     const long KeepAbove = 20L << 20;   // folders under 20 MB are not worth remembering
     const int MaxDepth = 7;
     const int KeepScans = 6;
-    static string Dir => Path.Combine(Store.Dir, "scans");
+    /// <summary>Drive C keeps the folder it always had; other drives get one each inside it.</summary>
+    static string Dir(string drive) => drive.StartsWith("C", StringComparison.OrdinalIgnoreCase) ? Path.Combine(Store.Dir, "scans") : Path.Combine(Store.Dir, "scans", drive[..1].ToUpperInvariant());
 
     public static Dictionary<string, long> Flatten(DirNode root)
     {
@@ -35,12 +36,12 @@ public static class ScanHistory
     }
 
     /// <summary>The previous scan to compare with (same admin mode, or sizes would differ for that reason alone).</summary>
-    public static Saved Previous(bool admin)
+    public static Saved Previous(string drive, bool admin)
     {
         try
         {
-            if (!Directory.Exists(Dir)) return null;
-            foreach (var f in Directory.GetFiles(Dir, "*.json").OrderByDescending(f => f))
+            if (!Directory.Exists(Dir(drive))) return null;
+            foreach (var f in Directory.GetFiles(Dir(drive), "*.json").OrderByDescending(f => f))
             {
                 var s = JsonSerializer.Deserialize<Saved>(File.ReadAllText(f));
                 if (s?.Sizes != null && s.Admin == admin) return s;
@@ -50,14 +51,14 @@ public static class ScanHistory
         return null;
     }
 
-    public static void Save(Dictionary<string, long> sizes, bool admin)
+    public static void Save(string drive, Dictionary<string, long> sizes, bool admin)
     {
         try
         {
-            Directory.CreateDirectory(Dir);
-            File.WriteAllText(Path.Combine(Dir, DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".json"),
+            Directory.CreateDirectory(Dir(drive));
+            File.WriteAllText(Path.Combine(Dir(drive), DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".json"),
                 JsonSerializer.Serialize(new Saved(DateTime.Now, admin, sizes)));
-            foreach (var old in Directory.GetFiles(Dir, "*.json").OrderByDescending(f => f).Skip(KeepScans)) File.Delete(old);
+            foreach (var old in Directory.GetFiles(Dir(drive), "*.json").OrderByDescending(f => f).Skip(KeepScans)) File.Delete(old);
         }
         catch (Exception ex) { Store.Log("Saving scan failed: " + ex.Message); }
     }

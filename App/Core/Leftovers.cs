@@ -5,8 +5,10 @@ public class LeftoverItem : Observable
     public string Path { get; init; }
     public long Size { get; init; }
     public DateTime Modified { get; init; }
-    public string Name => System.IO.Path.GetFileName(Path);
-    public string Folder => System.IO.Path.GetDirectoryName(Path);
+    /// <summary>A readable name when the file name says nothing.</summary>
+    public string Title { get; init; }
+    public string Name => Title ?? System.IO.Path.GetFileName(Path);
+    public string Folder => Title != null ? Path : System.IO.Path.GetDirectoryName(Path);
     public string SizeText => Size > 0 ? Fs.Format(Size) : "";
     public string AgeText => Ages.Text(Modified);
 
@@ -37,16 +39,22 @@ public static class Leftovers
     static string Downloads => KnownFolders.GetPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"));
 
     /// <summary>Installer files in Downloads (with subfolders) and on the Desktop, untouched for minDays.</summary>
-    public static List<LeftoverItem> FindInstallers(int minDays)
+    public static List<LeftoverItem> FindInstallers(int minDays) =>
+        FindInstallers(minDays, (Downloads, true), (Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), false));
+
+    public static List<LeftoverItem> FindInstallers(int minDays, params (string Root, bool Deep)[] roots)
     {
         var cutoff = DateTime.Now.AddDays(-minDays);
         var found = new List<LeftoverItem>();
-        var roots = new[] { (Downloads, true), (Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), false) };
         foreach (var (root, deep) in roots)
         {
             if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) continue;
-            var opts = new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = deep, AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.System };
-            foreach (var f in new DirectoryInfo(root).EnumerateFiles("*", opts))
+            var flat = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.System };
+            var tree = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = flat.AttributesToSkip, RecurseSubdirectories = true };
+            var top = new DirectoryInfo(root);
+            // A folder with dll files is an unpacked program that runs from there (like cmder): its exe files are not installers.
+            var subs = deep ? top.EnumerateDirectories("*", flat).Where(d => !d.EnumerateFiles("*.dll", tree).Any()).SelectMany(d => d.EnumerateFiles("*", tree)) : [];
+            foreach (var f in top.EnumerateFiles("*", flat).Concat(subs))
             {
                 if (!InstallerExt.Contains(f.Extension, StringComparer.OrdinalIgnoreCase)) continue;
                 var touched = new[] { f.LastWriteTime, f.CreationTime }.Max();

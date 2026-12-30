@@ -117,18 +117,28 @@ public static class Games
         return p.ExitCode == 0 && Directory.Exists(link);
     }
 
+    /// <summary>Takes the one-at-a-time lock and refuses to start over an earlier move that still needs repair.</summary>
+    static IDisposable StartWork()
+    {
+        var gate = GameJournal.TryLock() ?? throw new Exception(L.T("فيه شباك C Tool تاني بينقل لعبة دلوقتي. استناه يخلص.", "Another C Tool window is moving a game right now. Wait for it to finish."));
+        if (GameJournal.Read() == null) return gate;
+        gate.Dispose();
+        throw new Exception(L.T("فيه نقل قديم اتقطع ولسه محتاج يتصلّح. اقفل اللعبة والـ Launcher، وافتح C Tool تاني.", "An earlier move was interrupted and still needs repair. Close the game and its launcher, then open C Tool again."));
+    }
+
     static string InUse => L.T("فيه ملفات مفتوحة. اقفل اللعبة والـ Launcher بتاعها (Steam أو EA أو غيره) من جنب الساعة كمان، وجرّب تاني.",
         "Some files are in use. Close the game and its launcher (Steam, EA app, ...) including its tray icon, then try again.");
 
     /// <summary>
     /// Moves a game folder to {targetRoot}\Games\{name} and leaves a junction behind.
     /// The original is renamed first (which fails if anything is open), copied, checked, and only deleted at the end.
-    /// Any failure before that puts everything back as it was.
+    /// Any failure before that puts everything back as it was, and <see cref="GameJournal"/> does the same after a power cut.
     /// </summary>
     public static async Task<string> MoveAsync(string name, string source, string targetRoot, Action<string> progress, bool record = true)
     {
         source = System.IO.Path.GetFullPath(source).TrimEnd('\\');
         var target = System.IO.Path.Combine(System.IO.Path.GetFullPath(targetRoot), System.IO.Path.GetFileName(source));
+        using var gate = StartWork();
         if (!Directory.Exists(source)) throw new Exception(L.T("مش لاقيين فولدر اللعبة.", "The game folder wasn't found."));
         if (Fs.IsLink(new DirectoryInfo(source))) throw new Exception(L.T("اللعبة دي اتنقلت قبل كده.", "This game was already moved."));
         if (Store.Config.IsExcluded(source)) throw new Exception(L.T("الفولدر ده في قايمة «ممنوع اللمس».", "This folder is on your protected list."));
@@ -141,9 +151,10 @@ public static class Games
         if (drive.AvailableFreeSpace < need + (500L << 20))
             throw new Exception(L.T($"القرص {drive.Name} مفيهوش مساحة كفاية. محتاجين {Fs.Format(need)}.", $"Drive {drive.Name} doesn't have enough space. {Fs.Format(need)} is needed."));
 
-        var old = source + ".ctool-moving";
+        var old = GameMove.OldOf(source);
+        GameJournal.Write(new GameMove("move", name, source, target, need, record));
         try { Directory.Move(source, old); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { throw new Exception(InUse); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { GameJournal.Clear(); throw new Exception(InUse); }
 
         bool linked = false;
         try
@@ -161,14 +172,22 @@ public static class Games
         {
             if (linked) try { Directory.Delete(source); } catch { }
             await Task.Run(() => Fs.DeleteTree(target));
-            try { Directory.Move(old, source); } catch (Exception back) { Store.Log($"Game move rollback failed for {source}: {back.Message}"); }
             Store.Log($"Game move cancelled: {source} -> {target}: {ex.Message}");
+            try { Directory.Move(old, source); GameJournal.Clear(); }
+            catch (Exception back)
+            {
+                // The journal stays, so the next start puts the game back.
+                Store.Log($"Game move rollback failed for {source}: {back.Message}");
+                throw new Exception(L.T($"النقل فشل، واللعبة دلوقتي في {old}. اقفل البرامج اللي بتستخدمها وافتح C Tool تاني وهو هيرجّعها. ",
+                    $"The move failed and the game is now in {old}. Close whatever uses it and open C Tool again to put it back. ") + ex.Message);
+            }
             throw new Exception(L.T("لغينا النقل ورجّعنا اللعبة زي ما كانت. ", "The move was cancelled and the game is back as it was. ") + ex.Message);
         }
 
         progress(L.T("بنمسح النسخة القديمة...", "Deleting the old copy..."));
         int left = await Task.Run(() => Fs.DeleteTree(old));
         if (record) Store.AddChange("game", source, name, source, target);
+        GameJournal.Clear();
         Store.Log($"Moved game {name}: {source} -> {target} ({Fs.Format(need)}), {left} old entries left");
         return L.T($"اتنقلت {Fs.Format(need)} لـ {target}. اللعبة هتشتغل عادي من نفس المكان.", $"Moved {Fs.Format(need)} to {target}. The game runs as before from the same place.");
     }
@@ -177,6 +196,7 @@ public static class Games
     public static async Task<string> MoveBackAsync(string source, Action<string> progress)
     {
         source = System.IO.Path.GetFullPath(source).TrimEnd('\\');
+        using var gate = StartWork();
         var info = new DirectoryInfo(source);
         var target = info.Exists ? info.LinkTarget : null;
         if (target == null || !Directory.Exists(target)) throw new Exception(L.T("اللعبة مش متنقلة، أو مكانها الجديد مش موجود.", "The game isn't moved, or its new place is missing."));
@@ -185,12 +205,14 @@ public static class Games
         if (Fs.FreeSpace("C") < need + (500L << 20))
             throw new Exception(L.T($"قرص C مفيهوش مساحة كفاية. محتاجين {Fs.Format(need)}.", $"Drive C doesn't have enough space. {Fs.Format(need)} is needed."));
 
-        var back = source + ".ctool-back";
+        var back = GameMove.BackOf(source);
+        GameJournal.Write(new GameMove("back", System.IO.Path.GetFileName(source), source, target, need, false));
         var (_, failed) = await Task.Run(() => Fs.CopyTree(target, back,
             c => progress(L.T($"بنرجّع... {Fs.Format(c)} من {Fs.Format(need)}", $"Moving back... {Fs.Format(c)} of {Fs.Format(need)}"))));
         if (failed.Count > 0 || await Task.Run(() => Fs.DirBytes(back)) != need)
         {
             await Task.Run(() => Fs.DeleteTree(back));
+            GameJournal.Clear();
             throw new Exception(L.T("ما قدرناش ننسخ كل الملفات، فسيبنا اللعبة زي ما هي.", "Not every file could be copied, so the game was left as it is.") + (failed.Count > 0 ? "\n" + failed[0] : ""));
         }
         try
@@ -202,9 +224,11 @@ public static class Games
         {
             if (!Directory.Exists(source)) MakeJunction(source, target);
             await Task.Run(() => Fs.DeleteTree(back));
+            GameJournal.Clear();
             throw new Exception(InUse);
         }
         int left = await Task.Run(() => Fs.DeleteTree(target));
+        GameJournal.Clear();
         Store.Log($"Moved game back: {target} -> {source}, {left} entries left at {target}");
         return L.T($"اللعبة رجعت لـ {source}.", $"The game is back in {source}.");
     }

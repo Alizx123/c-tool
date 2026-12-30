@@ -168,11 +168,11 @@ public partial class DiskMapPage : UserControl, IPage
         var f = (FileEntry)((Button)sender).DataContext;
         if (!f.CanDelete) return;
         if (!Dialog.Confirm(L.T("نبعت الملف ده للسلة؟", "Move this file to the Recycle Bin?"), $"{f.Name}\n{f.Folder}\n{f.SizeText}\n\n" + L.T("هيروح سلة المحذوفات، وتقدر ترجّعه من هناك. المساحة مش هترجع غير لما تفضّي السلة.", "It goes to the Recycle Bin and you can restore it from there. The space only comes back when you empty the bin."), Risk.Careful)) return;
-        if (Fs.ToRecycleBin(f.Path))
+        if (Fs.ToRecycleBin(f.Path, out var problem))
         {
             Store.Log($"Sent to Recycle Bin: {f.Path} ({f.SizeText})");
             largest.Remove(f);
         }
-        else Dialog.Info(L.T("ما قدرناش", "Couldn't do it"), L.T("الملف مفتوح في برنامج تاني، أو مش مسموح نمسحه. اقفل البرنامج اللي فاتحه وجرّب تاني.", "The file is open in another program, or can't be deleted. Close the program using it and try again."), Risk.Careful);
+        else Dialog.Info(L.T("ما قدرناش", "Couldn't do it"), problem ?? L.T("الملف مفتوح في برنامج تاني، أو مش مسموح نمسحه. اقفل البرنامج اللي فاتحه وجرّب تاني.", "The file is open in another program, or can't be deleted. Close the program using it and try again."), Risk.Careful);
     }
 }

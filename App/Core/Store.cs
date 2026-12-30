@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 
 namespace CTool.Core;
@@ -50,21 +51,86 @@ public static class Store
         }
     }
 
+    /// <summary>
+    /// Writes the new file beside the old one, makes sure it is on the disk, then swaps them and keeps the old one as .bak.
+    /// A power cut at any moment leaves at least one complete file.
+    /// </summary>
+    public static void WriteSafe(string file, string text)
+    {
+        lock (Gate)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            var tmp = file + ".tmp";
+            using (var s = new FileStream(tmp, FileMode.Create))
+            {
+                s.Write(Encoding.UTF8.GetBytes(text));
+                s.Flush(flushToDisk: true);
+            }
+            // A damaged file must not push out the good backup.
+            if (File.Exists(file) && IsJson(file)) File.Replace(tmp, file, file + ".bak");
+            else File.Move(tmp, file, overwrite: true);
+        }
+    }
+
+    static bool IsJson(string file)
+    {
+        try { using var d = JsonDocument.Parse(File.ReadAllText(file)); return true; }
+        catch (JsonException) { return false; }
+    }
+
+    /// <summary>Reads a file written by WriteSafe, or its backup when it is damaged. `lost` is true when there was a file and neither can be read.</summary>
+    public static T ReadSafe<T>(string file, out bool lost) where T : class
+    {
+        lost = false;
+        lock (Gate)
+        {
+            foreach (var f in new[] { file, file + ".bak" })
+                for (int attempt = 0; File.Exists(f); attempt++)
+                {
+                    try
+                    {
+                        if (JsonSerializer.Deserialize<T>(File.ReadAllText(f)) is { } value)
+                        {
+                            if (f != file) Log($"{Path.GetFileName(file)} was damaged or missing: its backup is used");
+                            lost = false;
+                            return value;
+                        }
+                    }
+                    catch (JsonException) { }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        if (attempt < 4) { Thread.Sleep(100); continue; } // another C Tool window is writing it
+                    }
+                    lost = true;
+                    break;
+                }
+            return null;
+        }
+    }
+
     static List<T> ReadList<T>(string file)
     {
         lock (Gate)
         {
-            try { return File.Exists(file) ? JsonSerializer.Deserialize<List<T>>(File.ReadAllText(file)) ?? new() : new(); }
-            catch { return new(); }
+            var list = ReadSafe<List<T>>(file, out bool lost);
+            if (lost) KeepDamaged(file);
+            return list ?? new();
         }
+    }
+
+    /// <summary>Sets an unreadable file aside so the next save doesn't wipe what might still be saved from it.</summary>
+    static void KeepDamaged(string file)
+    {
+        if (!File.Exists(file)) return;
+        Log($"{file} can't be read. It is kept as {Path.GetFileName(file)}.damaged");
+        try { File.Move(file, file + ".damaged", overwrite: true); } catch (IOException ex) { Log(ex.Message); }
     }
 
     static void WriteList<T>(string file, List<T> list)
     {
         lock (Gate)
         {
-            Directory.CreateDirectory(Dir);
-            File.WriteAllText(file, JsonSerializer.Serialize(list, Json));
+            WriteSafe(file, JsonSerializer.Serialize(list, Json));
         }
     }
 
@@ -100,15 +166,28 @@ public static class Store
         get
         {
             if (config != null) return config;
-            try { config = File.Exists(ConfigFile) ? JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(ConfigFile)) : null; }
-            catch { config = null; }
-            return config ??= new AppConfig();
+            config = ReadSafe<AppConfig>(ConfigFile, out bool lost) ?? new AppConfig();
+            ConfigLost = lost;
+            return config;
         }
+    }
+
+    /// <summary>
+    /// The settings, protected folders included, can't be read. Until the user has been told, nothing is saved over them
+    /// and the automatic cleanup doesn't run.
+    /// </summary>
+    public static bool ConfigLost { get; private set; }
+
+    public static void AcceptLostConfig()
+    {
+        KeepDamaged(ConfigFile);
+        ConfigLost = false;
+        SaveConfig();
     }
 
     public static void SaveConfig()
     {
-        Directory.CreateDirectory(Dir);
-        File.WriteAllText(ConfigFile, JsonSerializer.Serialize(Config, Json));
+        var c = Config;
+        if (!ConfigLost) WriteSafe(ConfigFile, JsonSerializer.Serialize(c, Json));
     }
 }

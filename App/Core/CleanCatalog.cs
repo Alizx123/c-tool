@@ -8,7 +8,16 @@ public static class CleanCatalog
 
     static IEnumerable<string> BrowserCaches()
     {
-        foreach (var b in new[] { @"Google\Chrome", @"Microsoft\Edge", @"BraveSoftware\Brave-Browser", @"Opera Software\Opera Stable" })
+        // Opera has no "User Data" folder: the profile is the folder itself, or "Default" and others in it, under Local and Roaming.
+        foreach (var appData in new[] { Fs.Local, Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) })
+            foreach (var opera in new[] { "Opera Stable", "Opera GX Stable" }.Select(o => Path.Combine(appData, "Opera Software", o)))
+                foreach (var profile in Fs.SubDirs(opera).Prepend(opera))
+                    foreach (var sub in new[] { "Cache", "Code Cache", "GPUCache" })
+                    {
+                        var p = Path.Combine(profile, sub);
+                        if (Directory.Exists(p)) yield return p;
+                    }
+        foreach (var b in new[] { @"Google\Chrome", @"Microsoft\Edge", @"BraveSoftware\Brave-Browser" })
         {
             var userData = Path.Combine(Fs.Local, b, "User Data");
             foreach (var profile in Fs.SubDirs(userData))
@@ -25,6 +34,9 @@ public static class CleanCatalog
         }
     }
 
+    /// <summary>Newer temp files may belong to a setup that is still running or finishes after a restart.</summary>
+    static readonly TimeSpan TempAge = TimeSpan.FromDays(2);
+
     /// <summary>Windows and app leftovers on drive C.</summary>
     public static List<CleanItem> System() => new()
     {
@@ -33,19 +45,19 @@ public static class CleanCatalog
             Id = "usertemp", Name = L.T("ملفاتك المؤقتة", "Your temporary files"), Risk = Risk.Safe,
             What = L.T("ملفات بتعملها البرامج وهي شغالة في فولدر Temp، وغالباً بتنسى تمسحها.",
                        "Files programs create in the Temp folder while they run, and usually forget to delete."),
-            Impact = L.T("مفيش أي تأثير. الملفات اللي مفتوحة دلوقتي بتتساب زي ما هي، والبرامج بتعمل اللي محتاجاه من جديد.",
-                         "None. Files that are open right now are left alone, and programs recreate what they need."),
+            Impact = L.T("مفيش أي تأثير. أي حاجة أحدث من يومين أو مفتوحة دلوقتي بتتساب، عشان لو فيه برنامج بيتسطب أو مستني Restart.",
+                         "None. Anything newer than 2 days or open right now is left, in case a setup is running or waiting for a restart."),
             Undo = L.T("مش محتاج، دي ملفات مؤقتة.", "Not needed, these are temporary files."),
-            Paths = () => Existing(Path.GetTempPath()),
+            Paths = () => Fs.OldEntries(Path.GetTempPath(), TempAge), RemovePaths = true, Available = () => true,
         },
         new CleanItem
         {
             Id = "wintemp", Name = L.T("ملفات الويندوز المؤقتة", "Windows temporary files"), Risk = Risk.Safe,
             What = L.T("ملفات مؤقتة بيسيبها الويندوز وبرامج التسطيب في C:\\Windows\\Temp.",
                        "Temporary files left by Windows and installers in C:\\Windows\\Temp."),
-            Impact = L.T("مفيش أي تأثير. الملفات المفتوحة بتتساب.", "None. Open files are left alone."),
+            Impact = L.T("مفيش أي تأثير. الملفات المفتوحة وأي حاجة أحدث من يومين بتتساب.", "None. Open files and anything newer than 2 days are left."),
             Undo = L.T("مش محتاج، دي ملفات مؤقتة.", "Not needed, these are temporary files."),
-            Paths = () => Existing(Path.Combine(Fs.WinDir, "Temp")),
+            Paths = () => Fs.OldEntries(Path.Combine(Fs.WinDir, "Temp"), TempAge), RemovePaths = true, Available = () => true,
         },
         new CleanItem
         {

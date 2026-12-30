@@ -11,6 +11,10 @@ Each version has an English and an Arabic list. C Tool shows them once after an 
 - Compacting WSL and Docker disks now marks the free space inside Linux first (fstrim), so much more space can come back.
 - Disk map can scan any drive, and "What grew" works for each one.
 - Old installers no longer lists the exe files of portable programs that live in Downloads.
+- A file that doesn't fit in the Recycle Bin is now left in place. Before, Windows could delete it for good without asking.
+- Settings, protected folders and the undo history survive a power cut while they are being saved.
+- Temporary files newer than 2 days are left alone, in case a setup is running or waiting for a restart.
+- Opera and Opera GX caches are now really cleaned.
 
 **العربي**
 - نقل الألعاب بقى آمن لو النور قطع: لو وقف في النص، البرنامج بيكمّله أو بيرجّع اللعبة أول ما يفتح. وبيحذّرك لو جيت تقفله وهو شغال في أي حاجة.
@@ -19,6 +23,10 @@ Each version has an English and an Arabic list. C Tool shows them once after an 
 - ضغط أقراص WSL وDocker بقى يعلّم على المساحة الفاضية جوه لينكس الأول (fstrim)، فممكن ترجع مساحة أكبر بكتير.
 - خريطة القرص بقت تفحص أي قرص، و«إيه اللي كبر» شغال لكل واحد فيهم.
 - برامج التسطيب القديمة ما بقتش تعرض ملفات exe بتاعة البرامج المحمولة اللي في التنزيلات.
+- الملف اللي أكبر من سلة المحذوفات بقى بيفضل مكانه. قبل كده الويندوز كان ممكن يمسحه نهائي من غير ما يسأل.
+- الإعدادات والفولدرات الممنوع لمسها وسجل التراجع بقوا محميين لو النور قطع وهم بيتحفظوا.
+- الملفات المؤقتة الأحدث من يومين بتتساب، عشان لو فيه برنامج بيتسطب أو مستني Restart.
+- كاش Opera وOpera GX بقى بيتنضف فعلاً.
 
 ## 2.4.0
 

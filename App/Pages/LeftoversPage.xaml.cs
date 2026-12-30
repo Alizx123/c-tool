@@ -142,6 +142,7 @@ public partial class LeftoversPage : UserControl, IPage
                 L.T($"هنبعت {picked.Count} عنصر ({Fs.Format(size)}) لسلة المحذوفات. تقدر ترجّعهم من هناك.",
                     $"{picked.Count} items ({Fs.Format(size)}) will go to the Recycle Bin. You can restore them from there."))) return;
         bool empty = !Installers && !Cache;
+        string why = null;
         int failed = await MainWindow.BusyAsync(L.T("بنمسح...", "Deleting..."), p => Task.Run(() =>
         {
             int bad = 0;
@@ -150,7 +151,7 @@ public partial class LeftoversPage : UserControl, IPage
                 p(i.Name);
                 // A folder might have gained files since the scan: check again right before deleting.
                 if (empty && !Leftovers.IsEmptyTree(i.Path)) { bad++; continue; }
-                if (!Fs.ToRecycleBin(i.Path)) bad++;
+                if (!Fs.ToRecycleBin(i.Path, out var problem)) { bad++; why ??= problem; }
             }
             return bad;
         }));
@@ -160,6 +161,6 @@ public partial class LeftoversPage : UserControl, IPage
         ResultBar.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateSummary();
         if (failed == 0) MainWindow.ShowToast(L.T($"اتبعت {picked.Count} عنصر للسلة", $"Moved {picked.Count} items to the Recycle Bin"));
-        else Dialog.Info(L.T("خلصنا", "Done"), L.T($"فيه {failed} ما اتمسحوش، غالباً لأنهم مفتوحين أو اتغيروا.", $"{failed} items were not deleted, probably because they are in use or changed."));
+        else Dialog.Info(L.T("خلصنا", "Done"), L.T($"فيه {failed} سيبناهم مكانهم: {why ?? "غالباً مفتوحين أو اتغيروا."}", $"{failed} items were left in place: {why ?? "they are probably in use or changed."}"));
     }
 }

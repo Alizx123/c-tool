@@ -96,6 +96,13 @@ public partial class App : Application
             if (Directory.Exists(path)) { window.Navigate("map"); _ = ((Pages.DiskMapPage)window.Page("map")).ScanAsync(path); }
         }
 
+        if (Store.ConfigLost)
+        {
+            Dialog.Info(L.T("الإعدادات اتلفت", "Your settings were damaged"),
+                L.T("ملف الإعدادات مش بيتقري، فرجعنا للإعدادات الأصلية. لو كنت ضايف فولدرات «ممنوع اللمس»، ضيفها تاني من «شكل البرنامج» قبل ما تنضف أي حاجة.",
+                    "The settings file can't be read, so C Tool is back to its defaults. If you had protected folders, add them again in Appearance & options before you clean anything."), Risk.Risky);
+            Store.AcceptLostConfig();
+        }
         ShowWhatsNew();
 
         try { if (await Task.Run(GameJournal.Recover) is { } repaired) Dialog.Info(L.T("نقل لعبة ما كملش", "A game move was interrupted"), repaired, Risk.Careful); }

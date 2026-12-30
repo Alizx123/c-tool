@@ -107,6 +107,8 @@ public static class Scheduler
     /// <summary>What the scheduled task runs: only Safe items, no questions asked.</summary>
     public static async Task RunAutoCleanAsync()
     {
+        _ = Store.Config;
+        if (Store.ConfigLost) { Store.Log("Auto clean skipped: the settings file is damaged, so the protected folders are unknown"); return; }
         Store.Log("Auto clean started");
         var items = await Task.Run(() => CleanCatalog.AvailableOnly(CleanCatalog.System().Where(i => i.Risk == Risk.Safe)));
         var freed = await Cleaner.RunManyAsync(items, "auto");

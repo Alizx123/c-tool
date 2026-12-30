@@ -23,7 +23,7 @@ public static class Cleaner
         try
         {
             if (it.Action != null) await it.Action();
-            else skipped = await Task.Run(() => paths.Sum(Fs.ClearFolder));
+            else skipped = await Task.Run(() => paths.Sum(it.RemovePaths ? Fs.DeletePath : Fs.ClearFolder));
         }
         catch (Exception ex)
         {

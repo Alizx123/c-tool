@@ -178,6 +178,43 @@ public static class SelfTest
 
         Check("protected: old Windows on another drive", Protection.Reason(@"D:\Windows\x.dll") != null);
 
+        // Settings files: a half-written one falls back to its backup; losing both is reported, never silent.
+        var cfg = Path.Combine(root, "store", "config.json");
+        List<string> Load(out bool lost) => Store.ReadSafe<List<string>>(cfg, out lost);
+        Store.WriteSafe(cfg, "[\"one\"]");
+        Store.WriteSafe(cfg, "[\"two\"]");
+        Check("settings: saved and read back", Load(out var gone) is ["two"] && !gone);
+        File.WriteAllText(cfg, "[\"tw");
+        Check("settings: half-written file falls back to the backup", Load(out gone) is ["one"] && !gone);
+        Store.WriteSafe(cfg, "[\"three\"]");
+        Check("settings: damaged file never replaces the backup", File.ReadAllText(cfg + ".bak") == "[\"one\"]" && Load(out gone) is ["three"]);
+        File.WriteAllText(cfg, new string('\0', 40)); File.WriteAllText(cfg + ".bak", "");
+        Check("settings: both damaged is reported", Load(out gone) == null && gone);
+        Check("settings: first run is not a loss", Store.ReadSafe<List<string>>(cfg + "x", out gone) == null && !gone);
+
+        // Temp cleanup: a folder with anything recent in it stays whole.
+        var temp = Path.Combine(root, "temp");
+        void Aged(string file, int days, int createdDays)
+        {
+            var p = Path.Combine(temp, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(p)!);
+            File.WriteAllText(p, "x");
+            File.SetLastWriteTime(p, DateTime.Now.AddDays(-days)); File.SetCreationTime(p, DateTime.Now.AddDays(-createdDays));
+        }
+        Aged("old.tmp", 5, 5); Aged("new.tmp", 0, 0); Aged("unpacked.dll", 900, 0); Aged(@"done\sub\a.tmp", 5, 5); Aged(@"setup\a.tmp", 5, 5); Aged(@"setup\sub\b.tmp", 0, 0);
+        foreach (var d in Directory.GetDirectories(temp, "*", SearchOption.AllDirectories)) { Directory.SetCreationTime(d, DateTime.Now.AddDays(-5)); Directory.SetLastWriteTime(d, DateTime.Now.AddDays(-5)); }
+        var oldOnes = Fs.OldEntries(temp, TimeSpan.FromDays(2));
+        Check("temp: only fully old entries picked", oldOnes.Select(Path.GetFileName).ToHashSet().SetEquals(new[] { "old.tmp", "done" }));
+        oldOnes.ForEach(o => Fs.DeletePath(o));
+        Check("temp: running setup keeps its old files too", File.Exists(Path.Combine(temp, "setup", "a.tmp")) && !Directory.Exists(Path.Combine(temp, "done")) && !File.Exists(Path.Combine(temp, "old.tmp")));
+
+        // Recycle Bin: refuse what Windows would delete for good.
+        var small = Path.Combine(temp, "new.tmp");
+        Check("recycle: file bigger than the bin refused", RecycleBin.Problem(small, long.MaxValue / 4) != null);
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true") // not on a real PC: it would leave a file in the user's bin
+            Check("recycle: small file goes to the bin", Fs.ToRecycleBin(small) && !File.Exists(small));
+        report.Add("INFO  recycle: a 1 KB file here: " + (RecycleBin.Problem(small, 1024) ?? "fits"));
+
         // Old installers: an unpacked program in Downloads is not a pile of installers.
         var dl = Path.Combine(root, "downloads");
         foreach (var f in new[] { @"setup.exe", @"old\setup2.msi", @"cmder\Cmder.exe", @"cmder\vendor\git\lib.dll" }) { var p = Path.Combine(dl, f); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, "x"); }

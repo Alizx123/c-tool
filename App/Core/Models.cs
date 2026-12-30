@@ -31,6 +31,8 @@ public class CleanItem : Observable
 
     /// <summary>Folders or files to empty. Also used to measure the size.</summary>
     public Func<IEnumerable<string>> Paths { get; init; }
+    /// <summary>Paths are leftovers to remove whole, not folders to empty and keep.</summary>
+    public bool RemovePaths { get; init; }
     public Func<Task> Pre { get; init; }
     public Func<Task> Post { get; init; }
     /// <summary>When set, runs instead of emptying Paths.</summary>

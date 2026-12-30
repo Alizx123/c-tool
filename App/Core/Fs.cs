@@ -139,6 +139,31 @@ public static class Fs
         return skipped;
     }
 
+    /// <summary>
+    /// The files and folders right inside dir where nothing at all is newer than minAge. A folder counts by the newest thing
+    /// anywhere in it, so a setup that is running or waiting for a restart keeps its whole folder, old files included.
+    /// </summary>
+    public static List<string> OldEntries(string dir, TimeSpan minAge)
+    {
+        var cutoff = DateTime.Now - minAge;
+        // Unpacked files keep their old write date, but their creation date is when they landed here.
+        bool Old(FileSystemInfo e)
+        {
+            if (e.LastWriteTime > cutoff || e.CreationTime > cutoff) return false;
+            return e is not DirectoryInfo d || IsLink(d) || d.EnumerateFileSystemInfos("*", new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = false }).All(Old);
+        }
+        bool Safe(FileSystemInfo e) { try { return Old(e); } catch { return false; } } // can't look inside: leave it
+        try { return Directory.Exists(dir) ? new DirectoryInfo(dir).EnumerateFileSystemInfos("*", Flat).Where(Safe).Select(e => e.FullName).ToList() : new(); }
+        catch (IOException) { return new(); }
+    }
+
+    /// <summary>Deletes a file or a folder, the folder itself too. Returns how many entries were skipped.</summary>
+    public static int DeletePath(string path)
+    {
+        if (!Directory.Exists(path)) return ClearFolder(path);
+        return DeleteTree(path);
+    }
+
     /// <summary>Deletes a whole folder tree (the folder too). Returns how many entries were skipped.</summary>
     public static int DeleteTree(string path)
     {
@@ -199,19 +224,28 @@ public static class Fs
         return (copied, failed);
     }
 
-    public static bool ToRecycleBin(string path)
+    public static bool ToRecycleBin(string path) => ToRecycleBin(path, out _);
+
+    /// <summary>Sends a file or folder to the Recycle Bin. `problem` says why it was refused, or stays null when Windows just couldn't (file in use).</summary>
+    public static bool ToRecycleBin(string path, out string problem)
     {
-        if (Store.Config.IsExcluded(path)) return false;
+        problem = null;
+        if (Store.Config.IsExcluded(path)) { problem = L.T("في قايمة «ممنوع اللمس».", "It is on your protected list."); return false; }
+        long size = PathsSize(new[] { path });
+        problem = RecycleBin.Problem(path, size);
+        if (problem != null) { Store.Log($"Not sent to Recycle Bin: {path}: {problem}"); return false; }
         const uint FO_DELETE = 3;
-        const ushort FOF_SILENT = 0x4, FOF_NOCONFIRMATION = 0x10, FOF_ALLOWUNDO = 0x40, FOF_NOERRORUI = 0x400;
+        const ushort FOF_SILENT = 0x4, FOF_NOCONFIRMATION = 0x10, FOF_ALLOWUNDO = 0x40, FOF_NOERRORUI = 0x400, FOF_WANTNUKEWARNING = 0x4000;
         var op = new SHFILEOPSTRUCT
         {
             wFunc = FO_DELETE,
             pFrom = path + "\0\0",
-            fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI,
+            fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI | FOF_WANTNUKEWARNING, // if Windows still can't recycle it, it asks instead of deleting
         };
         int r = SHFileOperation(ref op);
-        return r == 0 && !op.fAnyOperationsAborted && !File.Exists(path) && !Directory.Exists(path);
+        bool ok = r == 0 && !op.fAnyOperationsAborted && !File.Exists(path) && !Directory.Exists(path);
+        if (ok) RecycleBin.Added(path, size);
+        return ok;
     }
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]

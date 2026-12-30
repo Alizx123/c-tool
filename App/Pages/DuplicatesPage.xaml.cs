@@ -94,17 +94,18 @@ public partial class DuplicatesPage : UserControl, IPage
         if (!Dialog.Confirm(L.T("نبعتهم للسلة؟", "Move to Recycle Bin?"), L.T($"{picked.Count} ملف ({Fs.Format(size)}) هيروحوا سلة المحذوفات، وتقدر ترجّعهم من هناك.\nالمساحة هترجع لما تفضّي السلة.", $"{picked.Count} files ({Fs.Format(size)}) will go to the Recycle Bin, and you can restore them from there.\nThe space comes back when you empty the bin."), Risk.Careful)) return;
 
         int failed = 0;
+        string why = null;
         foreach (var f in picked)
         {
-            if (Fs.ToRecycleBin(f.Path))
+            if (Fs.ToRecycleBin(f.Path, out var problem))
             {
                 Store.Log($"Duplicate sent to Recycle Bin: {f.Path}");
                 foreach (var g in groups) g.Files.Remove(f);
             }
-            else failed++;
+            else { failed++; why ??= problem; }
         }
         Show();
         if (failed == 0) MainWindow.ShowToast(L.T($"اتبعت {picked.Count} ملف للسلة", $"Moved {picked.Count} files to the Recycle Bin"));
-        else Dialog.Info(L.T("خلصنا", "Done"), L.T($"اتبعت {picked.Count - failed} ملف للسلة. فيه {failed} ما قدرناش نمسحهم، غالباً لأنهم مفتوحين في برنامج.", $"Moved {picked.Count - failed} files to the Recycle Bin. {failed} couldn't be deleted, probably because they are open in a program."));
+        else Dialog.Info(L.T("خلصنا", "Done"), L.T($"اتبعت {picked.Count - failed} ملف للسلة. فيه {failed} سيبناهم مكانهم: {why ?? "غالباً مفتوحين في برنامج."}", $"Moved {picked.Count - failed} files to the Recycle Bin. {failed} were left in place: {why ?? "they are probably open in a program."}"));
     }
 }
